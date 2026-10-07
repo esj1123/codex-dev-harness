@@ -30,6 +30,35 @@ Target rules still apply. Durable edits to the Harness itself use
 `CHANGE_CONTROL.md` and `VERIFICATION.md`, including required integration checks.
 The short patterns do not waive those rules or inherited global instructions.
 
+### Cross-Agent Review
+
+For a user-requested review or discussion with another local agent (for example
+Claude Code beside Codex), establish the target and shareable scope from the
+user's instructions or a sharing scope the user recorded in the target's rules.
+Reuse explicit authorization for the same target, action and scope. Sending
+content to a provider-backed agent also shares it with that agent's model
+provider; a local file exchange does not remove that boundary.
+If the sharing scope is missing, clarify it before sending content. Within the
+authorized scope, share only the necessary changed files and minimal context,
+never private source payloads, secrets or credentials; ask before sharing more.
+Existing project and safety rules still govern access and external sends.
+
+Use files both agents are authorized to read: state the target paths, pre-change
+hashes or revision, review question and read/write boundary. The reviewer
+inspects the actual target, checks its current identity and reports findings
+with what was rechecked, including any mismatch with the handoff. When another
+client owns a thread's writer lock, do not infer that the lock is released
+because the thread is not displayed, or resume it directly. Use a supported
+queue route when available (for Codex, `codex queue --thread <id> --message <text>`),
+an authorized file exchange or the user's relay, within the approved sharing
+scope. A writer-conflict rejection does not establish delivery; report
+non-delivery. No route bypasses an approval denial.
+
+The reviewer stays read-only unless the user authorizes corrections for a named
+scope. Relayed findings count as independent review only for the actual material
+and checks identified by the reviewer; agreement is not acceptance, adoption or
+release.
+
 ## Optional Workflow Skills
 
 Select a specialization from the requested output, without making the user name
