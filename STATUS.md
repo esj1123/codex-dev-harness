@@ -15,11 +15,28 @@ Those records are completed observations, not self-updating local or remote refs
 
 ## NOW
 
-Current work: `ENGINEERING PILOT FOLLOW-UP` (2026-10-06).
+Current work: `ENGINEERING PILOT FOLLOW-UP` (2026-10-07).
 
-Local commits `d53a58d` (verification command alignment) and `381dfcd`
-(Office template part preservation guidance) are complete and unpushed.
-Local `main` is 11 commits ahead of its recorded upstream tracking ref.
+Local `main` at `da6ae23` is one commit ahead of its recorded upstream
+tracking ref `0c1a3e2` as observed on 2026-10-07. No remote fetch or push was
+performed for this observation; it does not establish the live remote state.
+
+Commit `da6ae23` adds Cross-Agent Review guidance in
+[PROMPT_PATTERNS](docs/PROMPT_PATTERNS.md), including scoped sharing,
+writer-lock handling and evidence-bound review. The design repository's
+`0fd025c` commit was inspected read-only: it connects local AGENTS/README
+guidance to the Harness and ignores run output. This is a local guidance
+connection, not evidence of a new design execution, acceptance or release.
+Comparative utility remains NOT_MEASURED.
+
+The read-only corpus digest check at `da6ae23` found 8 stale sources out of
+34 (26 valid), with no missing, malformed, unsafe or invalid-UTF-8 sources.
+The recorded digest basis remains `aaf38ee`. With Local RAG frozen,
+source-document changes alone do not require a digest check under
+[VERIFICATION](docs/VERIFICATION.md#approved-corpus-digest-check-flow).
+Stale entries are not current evidence; no refresh was performed or selected.
+A check is required before any actual corpus reuse. Any future refresh remains
+separately approval-gated under [CI_POLICY](docs/CI_POLICY.md).
 
 The read-only pilot is complete per the user-relayed report: quantity notation
 in the current reference drawing matches the latest applicable source; the
