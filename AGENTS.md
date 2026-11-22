@@ -1,5 +1,12 @@
 # AGENTS.md
 
+## Office working-copy boundary
+
+- Inspect with snapshot/read-only operations, not writable open.
+- Any editable copy (writable open or first write batch from a read session) requires an explicit `output` filename in the established task/run work area or an explicitly user-selected working destination. Never omit `output` and generate a sibling `.mixdog-edit.*`.
+- Sources, reference repositories and Downloads are read-only unless writes are explicitly authorized. Preserve originals, explicit user destinations and existing access restrictions.
+- Follow existing final-output conventions; if no permitted work/output destination is clear, ask instead of inventing folders. Do not delete existing generated files or modify the installed app under this policy.
+
 ## Purpose
 
 This file defines the operating rules for maintaining this Harness repository.
@@ -60,12 +67,10 @@ missing decisions that materially change the result. Reuse explicit decisions
 for the same target, action, and scope. Separate current blockers from later
 finalization, while retaining missing required approval and evidence as blockers.
 
-Before editing, identify:
-- Goal.
-- Scope.
-- Files expected to change.
-- Files and areas that must not be touched.
-- Verification expected for the task.
+For a durable change to this repository, know the goal, the files expected to
+change, the areas that must not be touched, and the expected verification
+before editing. Do not write these out as a checklist for a small or obvious
+change.
 
 Use the short task pattern first. A document request should produce the
 requested document in its existing format; changing its authoring system is a
@@ -117,16 +122,8 @@ For the current template repository, verify:
 - Quality gate includes docs, repo hygiene, template schema, secret scan, and example validation.
 - No real application code or sensitive information was added.
 
-## Handoff Rules
+## Reporting
 
-When work ends, report:
-- Files changed.
-- Commands or GitHub actions used.
-- Verification result.
-- Safety checks.
-- Risks and assumptions.
-- Next recommended step.
-
-## Closeout Receipt
-
-Every completed task should include outcome, changed files, verification result, safety checks, unresolved risks, and next step.
+Report as the global working rules require: the verdict first, then what
+changed and what was actually checked. Add commands, safety checks, risks, or
+a next step only when they change what the user does next.
