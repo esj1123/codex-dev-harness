@@ -1206,6 +1206,7 @@ def test_render_rejects_output_symlink_and_preserves_outside_file(
         )
 
     assert outside.read_text(encoding="utf-8") == "outside\n"
+    destination.unlink()
 
 
 @pytest.mark.parametrize("force", [False, True])
@@ -1231,6 +1232,7 @@ def test_render_rejects_dangling_output_symlink(
         )
 
     assert not outside.exists()
+    destination.unlink()
 
 
 @pytest.mark.parametrize("diff_preview", [False, True])
@@ -1260,6 +1262,7 @@ def test_render_rejects_symlinked_target_parent_for_write_and_preview(
         )
 
     assert not (real_target / "AGENTS.md").exists()
+    target.unlink()
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows junction regression")
@@ -1321,6 +1324,7 @@ def test_render_rejects_hard_link_destination_for_write_and_preview(
 
     assert outside.read_text(encoding="utf-8") == "outside\n"
     assert not (target / "AGENTS.md").exists()
+    (target / "README.md").unlink()
 
 
 def test_render_refuses_repo_root_target(tmp_path: Path) -> None:
@@ -1648,6 +1652,7 @@ def test_render_rejects_symlinked_template_source_before_writing(
         render_templates(config_path=config, target=target, repo_root=repo, dry_run=False)
 
     assert target.exists() is False
+    source.unlink()
 
 
 def test_render_rejects_hard_link_source_before_reading_any_template(
@@ -1678,6 +1683,7 @@ def test_render_rejects_hard_link_source_before_reading_any_template(
 
     assert reads == []
     assert target.exists() is False
+    source.unlink()
 
 
 def test_render_rejects_same_inode_same_size_source_mutation_before_read(
@@ -1798,6 +1804,7 @@ def test_render_rejects_profile_directory_symlink_outside_repo(
         render_templates(config_path=config, target=target, repo_root=repo, dry_run=False)
 
     assert target.exists() is False
+    (repo / "profiles" / "python_cli").unlink()
 
 
 def test_render_rejects_base_source_directory_symlink_outside_repo(
@@ -1820,6 +1827,7 @@ def test_render_rejects_base_source_directory_symlink_outside_repo(
         render_templates(config_path=config, target=target, repo_root=repo, dry_run=False)
 
     assert target.exists() is False
+    (repo / "templates" / "base").unlink()
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows junction regression")

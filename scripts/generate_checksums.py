@@ -136,6 +136,7 @@ def _replace_validated_temp(
     output_path: Path,
     parent_identity: tuple[int, ...],
     target_identity: tuple[int, ...] | None,
+    created: os.stat_result | None = None,
 ) -> None:
     validate_physical_path(
         repo_root, output_path.parent, "output parent", require_directory=True
@@ -146,6 +147,8 @@ def _replace_validated_temp(
         raise ValueError("output target identity changed before replacement")
     validate_physical_path(repo_root, output_path, "output", require_file=False)
     validate_physical_path(repo_root, temp_path, "temporary output", require_file=True)
+    if created is not None and not os.path.samestat(created, temp_path.lstat()):
+        raise ValueError(f"temporary output changed: {temp_path}")
     os.replace(temp_path, output_path)
 
 
@@ -169,6 +172,7 @@ def write_artifact_bytes(output_path: Path, data: bytes, repo_root: Path | None 
     temp_path = Path(temp_name)
     try:
         with os.fdopen(descriptor, "wb") as handle:
+            created = os.fstat(handle.fileno())
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
@@ -178,10 +182,11 @@ def write_artifact_bytes(output_path: Path, data: bytes, repo_root: Path | None 
             output_path,
             parent_identity,
             target_identity,
+            created,
         )
-    finally:
-        if temp_path.exists():
-            temp_path.unlink()
+    except BaseException:
+        print(f"Publication incomplete; check temporary output: {temp_path}", file=sys.stderr)
+        raise
 
 
 def resolve_repo_path(repo_root: Path, path_arg: str, flag_name: str) -> Path:

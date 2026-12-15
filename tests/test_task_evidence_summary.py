@@ -312,6 +312,7 @@ def test_hardlink_input_is_rejected(fixture) -> None:
     root, spec = fixture
     os.link(root / "state.json", root / "second.json")
     assert inspect(root, spec)["reason_codes"] == ["INPUT_MULTIPLE_LINKS"]
+    (root / "second.json").unlink()
 
 
 def test_native_utf8_bom_preserves_raw_hash(fixture) -> None:

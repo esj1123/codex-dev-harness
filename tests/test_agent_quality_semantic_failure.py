@@ -111,6 +111,7 @@ def test_semantic_summary_rejects_symlink_oversize_and_invalid_syntax(
             semantic.SemanticInputError, match="PYTHON_SYMLINK_NOT_ALLOWED"
         ):
             semantic.summarize_python_files(tmp_path, ["src/link.py"])
+        link.unlink()
 
     (tmp_path / "src" / "large.py").write_bytes(
         b"x" * (semantic.MAX_SOURCE_BYTES + 1)

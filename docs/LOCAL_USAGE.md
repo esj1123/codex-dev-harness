@@ -37,9 +37,8 @@ state.
 
 `python -m pip check`
 
-5. Run focused tests as needed:
-
-`python -m pytest`
+5. Run focused tests as needed with a
+   [fresh pytest directory](VERIFICATION.md#manual-verification-flow).
 
 6. Run the core quality gate:
 
@@ -47,18 +46,19 @@ state.
 
 ## Recommended Local Verification
 
-Choose an explicit lane from the repository root according to the purpose.
+Choose an explicit lane from the repository root. On this Windows workspace,
+pass the existing `D:\Codex\_tmp` parent, not a previous run's directory.
 For routine local feedback:
 
-`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Routine`
+`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Routine -PytestBaseTempRoot D:\Codex\_tmp`
 
 For the official integration pytest scope:
 
-`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Core`
+`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Core -PytestBaseTempRoot D:\Codex\_tmp`
 
 For extended regression:
 
-`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Full`
+`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Full -PytestBaseTempRoot D:\Codex\_tmp`
 
 The no-argument command still runs `Full`. `Routine` keeps the existing exact
 quick-feedback exclusions and targets five minutes or less. Routine PASS is
@@ -68,15 +68,10 @@ is the default Hosted Integration scope. Full remains the extended regression
 superset. Follow `docs/VERIFICATION.md` and the cumulative impact plan for
 required integration commands and extras; selecting a lane grants no approval.
 
-If the normal OS temp root is unsuitable, use an existing dedicated directory
-outside the repository and pass it explicitly with the intended lane:
-
-`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Routine -PytestBaseTempRoot D:\Codex\_tmp\CODEX-HARNESS`
-
-The directory must already exist, be absolute, remain outside the repository,
-and not be a reparse point. The wrapper creates a unique pytest child path and
-does not remove it automatically. Omitting the option preserves normal OS-temp
-behavior.
+Keep the printed `Pytest basetemp:` path for
+[closeout on success, failure or interruption](VERIFICATION.md#windows-local-test-closeout).
+Local Windows runs default to `D:\Codex\_tmp`. The wrapper removes verified
+run trees only after all checks pass. Retained paths go to stderr.
 
 The wrapper runs:
 
@@ -93,9 +88,12 @@ claim.
 
 ### Structured execution result
 
-Add `-Json` to a verification run when a caller needs to consume its result:
+Add `-Json` when a caller needs a structured result. The result masks the
+child path. For this mode, let `$runRoot` be an existing, empty parent reserved
+exclusively for this invocation under `D:\Codex\_tmp`, so the caller can
+identify the child at closeout. Do not infer ownership from a name or timestamp.
 
-`powershell -NoProfile -File scripts/run_local_verify.ps1 -Lane Core -Json`
+`powershell -NoProfile -File scripts/run_local_verify.ps1 -Lane Core -Json -PytestBaseTempRoot "$runRoot"`
 
 This runs the same checks as the selected lane. Standard output contains one
 JSON result; detailed child output and diagnostics go to standard error.

@@ -137,7 +137,7 @@ independent attributes; `V3` is hosted exact-SHA evidence, not the next product
 version. A hosted run that executes the complete integration command set may
 satisfy the V2 integration scope without duplicating the Full run locally.
 Push and workflow dispatch remain separate approval-gated side effects.
-Use `scripts/run_local_verify.ps1 -Lane Core` for the official
+Use the `Core` lane for the official
 `LOCAL_INTEGRATION (V2)` pytest scope. The no-argument `Full` lane remains the
 compatible extended regression superset. Tier meaning is defined only in
 `docs/VERIFICATION.md`:
@@ -145,17 +145,17 @@ compatible extended regression superset. Tier meaning is defined only in
 - `python --version`
 - `python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock`
 - `python -m pip check`
-- `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Routine`
-- `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Core`
-- extended compatibility: `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1`
-- optional external pytest root: `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -PytestBaseTempRoot D:\Codex\_tmp\CODEX-HARNESS`
+- `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Routine -PytestBaseTempRoot D:\Codex\_tmp`
+- `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Core -PytestBaseTempRoot D:\Codex\_tmp`
+- extended regression: `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Full -PytestBaseTempRoot D:\Codex\_tmp`
 
 The wrapper runs the selected Routine, Core, or Full pytest lane, standalone
 eval without report flags, the eight core
 quality gates, and the three profile dry-runs. Impact planning may additionally
-require checksum, corpus, render, or focused checks. The optional pytest root
-must already exist outside the repository; the wrapper allocates a unique
-run-specific child and does not remove it automatically. Verification may write
+require checksum, corpus, render, or focused checks. On this Windows workspace,
+pass the existing parent as shown. Keep the printed `Pytest basetemp:` path for
+[run closeout](docs/VERIFICATION.md#windows-local-test-closeout); the wrapper
+removes only verified run trees after all checks pass. Verification may write
 runner-side temporary files, but it does not mutate tracked files, Git refs, or
 remotes.
 

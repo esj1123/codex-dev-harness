@@ -1,6 +1,7 @@
 param(
     [ValidateSet("Local", "GitHubActionsManualExport")]
-    [string]$EvidenceContext = "Local"
+    [string]$EvidenceContext = "Local",
+    [string]$PytestBaseTempRoot = "D:\Codex\_tmp"
 )
 
 Set-StrictMode -Version Latest
@@ -163,7 +164,11 @@ function Invoke-PowerShellStep {
     }
 
     Write-Host "==> $Label"
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $ScriptPath
+    $global:LASTEXITCODE = $null
+    & $ScriptPath -PytestBaseTempRoot $PytestBaseTempRoot -ReleaseTrees $releaseTrees
+    if ($null -eq $LASTEXITCODE -or $releaseTrees.Count -ne 4) {
+        Fail-Step $Label "verification trees not confirmed"
+    }
     if ($LASTEXITCODE -ne 0) {
         Fail-Step $Label "exit code $LASTEXITCODE" $LASTEXITCODE
     }
@@ -177,12 +182,34 @@ function Invoke-PythonStep {
     )
 
     Write-Host "==> $Label"
-    if ($PythonCommand -eq "py") {
+    $global:LASTEXITCODE = $null
+    if ($Label -eq "optional eval report refresh") {
+        $tree = "$($releaseTrees[0])-report"
+        $env:HARNESS_VERIFY_TREE = $tree
+        $refreshArgs = $PythonArgs
+        if ($PythonCommand -eq "py") { $refreshArgs = @("-3.12") + $refreshArgs }
+        try {
+            & $PythonCommand @refreshArgs | ForEach-Object {
+                if ([string]$_ -cmatch '^HARNESS-SEALED:([0-9a-f]{64})$') {
+                    $releaseTrees.AddRange(@($tree, $Matches[1]))
+                } else {
+                    Write-Host ([string]$_)
+                }
+            }
+        } finally {
+            $env:HARNESS_VERIFY_TREE = $null
+            [Console]::Error.WriteLine("Verification tree pending closeout: $tree")
+        }
+        if ($LASTEXITCODE -eq 0 -and $releaseTrees.Count -ne 6) {
+            Fail-Step $Label "eval tree not confirmed"
+        }
+    } elseif ($PythonCommand -eq "py") {
         & py -3.12 @PythonArgs
     } else {
         & $PythonCommand @PythonArgs
     }
 
+    if ($null -eq $LASTEXITCODE) { Fail-Step $Label "exit code not observed" }
     if ($LASTEXITCODE -ne 0) {
         Fail-Step $Label "exit code $LASTEXITCODE" $LASTEXITCODE
     }
@@ -293,6 +320,8 @@ $env:PYTHON = $PythonCommand
 
 Assert-EvidenceContext
 Assert-CleanGitTree
+$releaseTrees = [System.Collections.ArrayList]::new()
+if ($EvidenceContext -eq "GitHubActionsManualExport") { $PytestBaseTempRoot = $env:RUNNER_TEMP }
 Invoke-PowerShellStep "local verification wrapper" (Join-Path $RepoRoot "scripts/run_local_verify.ps1")
 
 Invoke-PythonStep "release manifest generation" @("scripts/generate_manifest.py", "--output", $ManifestPath)
@@ -309,6 +338,14 @@ if ($EvidenceContext -eq "GitHubActionsManualExport") {
 Invoke-OptionalPythonScript "optional provenance generation" (Join-Path $RepoRoot "scripts/generate_provenance.py") $ProvenanceArgs
 Invoke-PythonStep "final checksum generation" @("scripts/generate_checksums.py", "--manifest", $ManifestPath, "--output", $ChecksumsPath)
 Invoke-PythonStep "checksum verification" @("scripts/generate_checksums.py", "--verify")
+if ($releaseTrees.Count) {
+    Invoke-PythonStep "verification closeout" (@("-B", "scripts/verification_temp.py") + $releaseTrees.ToArray())
+    for ($i = 0; $i -lt $releaseTrees.Count; $i += 2) {
+        if (Test-Path -LiteralPath $releaseTrees[$i]) {
+            Fail-Step "verification closeout" "tree retained: $($releaseTrees[$i])"
+        }
+    }
+}
 
 Write-ArtifactPaths
 Write-Summary

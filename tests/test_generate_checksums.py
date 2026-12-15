@@ -346,6 +346,7 @@ def test_release_input_rejects_multiply_linked_file(tmp_path: Path) -> None:
             bundle["manifest"],
             tmp_path / "artifacts" / "checksums.sha256",
         )
+    (tmp_path / "manifest-alias.json").unlink()
 
 
 def test_writer_rejects_non_regular_existing_output(tmp_path: Path) -> None:
@@ -356,6 +357,23 @@ def test_writer_rejects_non_regular_existing_output(tmp_path: Path) -> None:
         generate_checksums.write_checksums(
             ["abc  artifacts/release-manifest.json"], output
         )
+
+
+def test_failed_publication_keeps_replaced_temporary(tmp_path: Path, monkeypatch) -> None:
+    output = tmp_path / "artifacts" / "checksums.sha256"
+    replacement = tmp_path / "other"
+    replacement.write_bytes(b"foreign")
+
+    def swap(source, target):
+        replacement.rename(Path(source).with_suffix(".incoming"))
+        Path(source).rename(tmp_path / "original")
+        Path(source).with_suffix(".incoming").rename(source)
+        raise OSError("publication stopped")
+
+    monkeypatch.setattr(os, "replace", swap)
+    with pytest.raises(OSError, match="publication stopped"):
+        generate_checksums.write_artifact_bytes(output, b"new")
+    assert [p.read_bytes() for p in output.parent.iterdir()] == [b"foreign"]
 
 
 def test_atomic_replace_rejects_target_identity_drift(tmp_path: Path) -> None:
@@ -433,6 +451,7 @@ def test_release_writer_adapter_rejects_physical_fault(
             output_path: Path,
             parent_identity: tuple[int, ...],
             target_identity: tuple[int, ...] | None,
+            created: os.stat_result,
         ) -> None:
             replacement = output_path.with_name(f".{output_path.name}.drift")
             replacement.write_bytes(drifted)
@@ -443,6 +462,7 @@ def test_release_writer_adapter_rejects_physical_fault(
                 output_path,
                 parent_identity,
                 target_identity,
+                created,
             )
 
         monkeypatch.setattr(
@@ -462,8 +482,11 @@ def test_release_writer_adapter_rejects_physical_fault(
     if fault == "hardlink_leaf":
         assert output.read_bytes() == original
         assert (tmp_path / f"{writer_name}-alias").read_bytes() == original
+        (tmp_path / f"{writer_name}-alias").unlink()
     elif fault == "target_identity_drift":
         assert output.read_bytes() == drifted
-    if artifacts.is_dir():
+        retained, = artifacts.glob(f".{output.name}.*.tmp")
+        assert retained.is_file() and not retained.samefile(output)
+    elif artifacts.is_dir():
         assert list(artifacts.glob(f".{output.name}.*.tmp")) == []
     assert list(outside.glob(f".{output.name}.*.tmp")) == []

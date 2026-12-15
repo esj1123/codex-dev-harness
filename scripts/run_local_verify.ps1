@@ -5,7 +5,8 @@ param(
     [AllowNull()]
     [string]$PytestBaseTempRoot,
     [switch]$EnvironmentOnly,
-    [switch]$Json
+    [switch]$Json,
+    [System.Collections.ArrayList]$ReleaseTrees
 )
 
 Set-StrictMode -Version Latest
@@ -167,6 +168,73 @@ function Get-InvocationSha256Hex {
     }
 }
 
+$script:DirectoryIdentityType = $null
+
+function Get-PhysicalDirectoryPath {
+    param([Parameter(Mandatory = $true)][string]$LiteralPath)
+
+    if ($null -eq $script:DirectoryIdentityType) {
+        # Run-only interop needs neither a compiler nor an accessible OS temp
+        # directory, including in the read-only EnvironmentOnly diagnostic.
+        $assembly = [System.Reflection.Emit.AssemblyBuilder]::DefineDynamicAssembly(
+            [System.Reflection.AssemblyName]::new("CodexHarness.DirectoryIdentity"),
+            [System.Reflection.Emit.AssemblyBuilderAccess]::Run
+        )
+        $module = $assembly.DefineDynamicModule("DirectoryIdentity")
+        $builder = $module.DefineType(
+            "CodexHarness.DirectoryIdentity",
+            [System.Reflection.TypeAttributes]"Public, Abstract, Sealed"
+        )
+        $methodAttributes = [System.Reflection.MethodAttributes]"Public, Static, PinvokeImpl"
+        $createFile = $builder.DefinePInvokeMethod(
+            "CreateFileW", "kernel32.dll", $methodAttributes,
+            [System.Reflection.CallingConventions]::Standard,
+            [Microsoft.Win32.SafeHandles.SafeFileHandle],
+            [type[]]@([string], [uint32], [uint32], [IntPtr], [uint32], [uint32], [IntPtr]),
+            [System.Runtime.InteropServices.CallingConvention]::Winapi,
+            [System.Runtime.InteropServices.CharSet]::Unicode
+        )
+        $createFile.SetImplementationFlags([System.Reflection.MethodImplAttributes]::PreserveSig)
+        $getFinalPath = $builder.DefinePInvokeMethod(
+            "GetFinalPathNameByHandleW", "kernel32.dll", $methodAttributes,
+            [System.Reflection.CallingConventions]::Standard, [uint32],
+            [type[]]@([Microsoft.Win32.SafeHandles.SafeFileHandle], [System.Text.StringBuilder], [uint32], [uint32]),
+            [System.Runtime.InteropServices.CallingConvention]::Winapi,
+            [System.Runtime.InteropServices.CharSet]::Unicode
+        )
+        $getFinalPath.SetImplementationFlags([System.Reflection.MethodImplAttributes]::PreserveSig)
+        $script:DirectoryIdentityType = $builder.CreateType()
+    }
+
+    $native = $script:DirectoryIdentityType
+    # Access 0, share read/write/delete, OPEN_EXISTING, BACKUP_SEMANTICS:
+    # inspect existing directory handles without requesting write access.
+    $handle = $native::CreateFileW(
+        $LiteralPath, 0, 7, [IntPtr]::Zero, 3, 0x02000000, [IntPtr]::Zero
+    )
+    try {
+        if ($handle.IsInvalid) {
+            throw "Unable to open directory for physical path validation."
+        }
+        $buffer = [System.Text.StringBuilder]::new(512)
+        # VOLUME_NAME_NT normalizes local volume and drive aliases.
+        $length = $native::GetFinalPathNameByHandleW($handle, $buffer, $buffer.Capacity, 2)
+        if ($length -eq 0) {
+            throw "Unable to resolve physical directory path."
+        }
+        if ($length -ge $buffer.Capacity) {
+            [void]$buffer.EnsureCapacity([int]$length + 1)
+            $length = $native::GetFinalPathNameByHandleW($handle, $buffer, $buffer.Capacity, 2)
+            if ($length -eq 0 -or $length -ge $buffer.Capacity) {
+                throw "Unable to resolve a stable physical directory path."
+            }
+        }
+        return $buffer.ToString().TrimEnd([char]'\')
+    } finally {
+        $handle.Dispose()
+    }
+}
+
 function New-PytestBaseTempPath {
     param(
         [AllowNull()]
@@ -179,7 +247,9 @@ function New-PytestBaseTempPath {
     if ([string]::IsNullOrWhiteSpace($Root)) {
         throw "PytestBaseTempRoot must not be empty or whitespace."
     }
-    if (-not [System.IO.Path]::IsPathRooted($Root)) {
+    # IsPathRooted also accepts drive-relative and root-relative paths.
+    # Preserve fully qualified drive and UNC paths on Windows PowerShell 5.1.
+    if ($Root -notmatch '^(?:[A-Za-z]:[\\/]|[\\/][\\/?])') {
         throw "PytestBaseTempRoot must be an absolute path outside the repository."
     }
 
@@ -211,6 +281,26 @@ function New-PytestBaseTempPath {
         $currentPath = $parentDirectory.FullName
     }
 
+    # The repository itself may have been opened through a Junction or drive
+    # alias. Compare physical paths without banning that supported usage.
+    $physicalRoot = Get-PhysicalDirectoryPath -LiteralPath $resolvedRoot
+    $physicalRepo = Get-PhysicalDirectoryPath -LiteralPath $resolvedRepo
+    if (
+        $physicalRoot.Equals($physicalRepo, [System.StringComparison]::OrdinalIgnoreCase) -or
+        $physicalRoot.StartsWith(
+            $physicalRepo + "\",
+            [System.StringComparison]::OrdinalIgnoreCase
+        )
+    ) {
+        throw "PytestBaseTempRoot must remain outside the repository."
+    }
+
+    $allowed = if ($env:GITHUB_ACTIONS -ceq "true") { $env:RUNNER_TEMP } else { "D:\Codex\_tmp" }
+    if (-not ($resolvedRoot.TrimEnd('\') + '\').StartsWith(
+        $allowed.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase
+    )) {
+        throw "PytestBaseTempRoot must be under the verification parent."
+    }
     $runLeaf = Join-Path $resolvedRoot (
         "pytest-{0}-{1}-{2}" -f
         $Lane.ToLowerInvariant(),
@@ -238,19 +328,19 @@ try {
 }
 
 $PytestBaseTempPath = $null
-$PytestBaseTempReadiness = "OS_DEFAULT_UNVERIFIED"
+$PytestBaseTempReadiness = "BLOCKED"
 $PytestBaseTempReason = $null
-if ($PSBoundParameters.ContainsKey("PytestBaseTempRoot")) {
-    try {
-        $PytestBaseTempPath = New-PytestBaseTempPath -Root $PytestBaseTempRoot
-        $PytestBaseTempReadiness = "READY"
-    } catch {
-        if (-not $EnvironmentOnly) {
-            Stop-SetupFailure -ReasonCode "PYTEST_BASETEMP_ROOT_INVALID" -TextMessage $_.Exception.Message
-        }
-        $PytestBaseTempReadiness = "BLOCKED"
-        $PytestBaseTempReason = "PYTEST_BASETEMP_ROOT_INVALID"
+if (-not $PSBoundParameters.ContainsKey("PytestBaseTempRoot")) {
+    $PytestBaseTempRoot = if ($env:GITHUB_ACTIONS -ceq "true") { $env:RUNNER_TEMP } else { "D:\Codex\_tmp" }
+}
+try {
+    $PytestBaseTempPath = New-PytestBaseTempPath -Root $PytestBaseTempRoot
+    $PytestBaseTempReadiness = "READY"
+} catch {
+    if (-not $EnvironmentOnly) {
+        Stop-SetupFailure -ReasonCode "PYTEST_BASETEMP_ROOT_INVALID" -TextMessage $_.Exception.Message
     }
+    $PytestBaseTempReason = "PYTEST_BASETEMP_ROOT_INVALID"
 }
 
 function Set-HermeticVerificationEnvironment {
@@ -579,11 +669,23 @@ function Invoke-PythonStep {
     $launchFailed = $false
     $priorErrorActionPreference = $ErrorActionPreference
     $global:LASTEXITCODE = $null
+    $tree = switch ($Label) {
+        "pytest" { $PytestBaseTempPath }
+        "standalone eval" { "$PytestBaseTempPath-eval" }
+    }
+    $proofs = [System.Collections.Generic.List[string]]::new()
     try {
-        if ($Json) {
+        $env:HARNESS_VERIFY_TREE = $tree
+        if ($Json -or $tree) {
             $ErrorActionPreference = "Continue"
             & $executable @arguments 2>&1 | ForEach-Object {
-                [Console]::Error.WriteLine([string]$_)
+                if ($tree -and [string]$_ -cmatch '^HARNESS-SEALED:([0-9a-f]{64})$') {
+                    $proofs.Add($Matches[1])
+                } elseif ($Json) {
+                    [Console]::Error.WriteLine([string]$_)
+                } else {
+                    Write-Host ([string]$_)
+                }
             }
         } else {
             & $executable @arguments
@@ -593,6 +695,18 @@ function Invoke-PythonStep {
         $launchFailed = $true
     } finally {
         $ErrorActionPreference = $priorErrorActionPreference
+        $env:HARNESS_VERIFY_TREE = $null
+        if ($tree -and (Test-Path -LiteralPath $tree)) {
+            [Console]::Error.WriteLine("Verification tree pending closeout: $tree")
+            if ($proofs.Count -eq 1) {
+                $trees.AddRange(@($tree, $proofs[0]))
+            } elseif ($observedExitCode -eq 0) {
+                Stop-SetupFailure -ReasonCode "TEMP_OWNERSHIP_UNKNOWN" -TextMessage "Missing verification identity: $tree"
+            }
+        } elseif ($tree -and ($proofs.Count -or $observedExitCode -eq 0)) {
+            [Console]::Error.WriteLine("Verification tree missing: $tree")
+            Stop-SetupFailure -ReasonCode "TEMP_IDENTITY_CHANGED" -TextMessage "Verification tree missing: $tree"
+        }
     }
 
     if ($launchFailed) {
@@ -692,6 +806,7 @@ if (-not $Json) {
         Write-Host "Pytest basetemp: $PytestBaseTempPath"
     }
 }
+$trees = [System.Collections.ArrayList]::new()
 $script:NextStepIndex = 0
 Invoke-PythonStep "development environment" @("scripts/verify_dev_environment.py", "--expected-version-file", ".python-version", "--lock", "requirements-dev.lock", "--json")
 Invoke-PythonStep "pytest" $PytestArgs
@@ -701,6 +816,20 @@ Invoke-PythonStep "python_cli_minimal render dry-run" @("scripts/render_template
 Invoke-PythonStep "csharp_desktop_minimal render dry-run" @("scripts/render_template.py", "--config", "examples/csharp_desktop_minimal/template.config.yml", "--target", "examples/csharp_desktop_minimal", "--dry-run")
 Invoke-PythonStep "plc_tool_minimal render dry-run" @("scripts/render_template.py", "--config", "examples/plc_tool_minimal/template.config.yml", "--target", "examples/plc_tool_minimal", "--dry-run")
 
+if (@(Get-RunAssessment).Count -ne 0) {
+    Stop-SetupFailure -ReasonCode "INCOMPLETE_RUN" -TextMessage "Incomplete verification"
+}
+if ($null -ne $ReleaseTrees) {
+    $ReleaseTrees.AddRange($trees)
+} elseif ($trees.Count) {
+    $closeArgs = @("-B", "scripts/verification_temp.py") + $trees.ToArray()
+    if ($PythonCommand -eq "py") { $closeArgs = @("-3.12") + $closeArgs }
+    $global:LASTEXITCODE = $null
+    & $PythonCommand @closeArgs
+    if ($LASTEXITCODE -ne 0 -or (Test-Path -LiteralPath $PytestBaseTempPath) -or (Test-Path -LiteralPath "$PytestBaseTempPath-eval")) {
+        Stop-SetupFailure -ReasonCode "TEMP_CLOSEOUT_BLOCKED" -TextMessage "Verification tree retained"
+    }
+}
 if ($Json) {
     Complete-ExecutionResult -ExitCode 0
 }

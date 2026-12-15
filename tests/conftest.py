@@ -7,6 +7,8 @@ import sys
 
 import pytest
 
+from scripts.verification_temp import RunTree, fresh_path
+
 
 WINDOWS_ALLOWED_SKIPS = {
     "tests/test_render_template.py::test_render_force_preserves_mode_under_restrictive_umask": "POSIX mode regression",
@@ -140,9 +142,49 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.add_marker(getattr(pytest.mark, marker_name))
 
 
+@pytest.hookimpl(tryfirst=True)
 def pytest_sessionstart(session: pytest.Session) -> None:
     _SKIPPED_REPORTS.clear()
     _SKIPPED_COLLECTION_REPORTS.clear()
+    factory = session.config._tmp_path_factory
+    path = factory._given_basetemp or fresh_path("pytest")
+    session.deferred = os.environ.pop("HARNESS_VERIFY_TREE", None) == str(path)
+    try:
+        tree = RunTree(path)
+    except (OSError, ValueError) as exc:
+        raise pytest.UsageError(f"Refused pytest basetemp {path}: {exc}") from exc
+    session.run_tree = tree
+    # pytest otherwise removes an existing --basetemp before the first fixture.
+    factory._basetemp = path
+    factory._retention_policy = "all"
+    original = factory.mktemp
+    counts = {}
+
+    def owned_directory(basename, numbered=True):
+        if numbered:
+            index = counts.get(basename, 0)
+            counts[basename] = index + 1
+            basename = f"{basename}{index}"
+        return tree.register(original(basename, numbered=False))
+
+    factory.mktemp = owned_directory
+    hooks = path / "disabled-git-hooks"
+    hooks.mkdir()
+    tree.register(hooks)
+    tree.finish_fixture(hooks)
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_protocol(item, nextitem):
+    tree = item.session.run_tree
+    previous = len(tree.children)
+    result = yield
+    for child in list(tree.children)[previous:]:
+        try:
+            tree.finish_fixture(child)
+        except (ValueError, OSError) as exc:
+            item.session.shouldfail = f"Unsafe fixture retained at {child}: {exc}"
+    return result
 
 
 def pytest_collectreport(report: pytest.CollectReport) -> None:
@@ -153,6 +195,28 @@ def pytest_collectreport(report: pytest.CollectReport) -> None:
 def pytest_runtest_logreport(report: pytest.TestReport) -> None:
     if report.skipped:
         _SKIPPED_REPORTS.append(report)
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True, specname="pytest_sessionfinish")
+def pytest_sessionfinish_closeout(session: pytest.Session, exitstatus: int):
+    try:
+        # Do not let pytest remove dangling links from a possibly replaced root.
+        session.config._tmp_path_factory._basetemp = None
+        session.config._tmp_path_factory._given_basetemp = None
+        yield
+        if session.exitstatus == 0 and hasattr(session, "run_tree"):
+            tree = session.run_tree
+            try:
+                tree.finish(tree.seal(), deferred=session.deferred)
+            except (ValueError, OSError) as exc:
+                print(f"Closeout blocked: {exc}", file=sys.stderr)
+                session.exitstatus = pytest.ExitCode.TESTS_FAILED
+                return
+            session.run_tree = None
+    finally:
+        tree = getattr(session, "run_tree", None)
+        if tree is not None:
+            print(f"Preserved pytest tree: {tree.path}", file=sys.stderr)
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:

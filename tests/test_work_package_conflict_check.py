@@ -697,6 +697,7 @@ def test_external_package_hardlink_is_rejected(tmp_path: Path) -> None:
     )
 
     assert result["reason_codes"] == ["PACKAGE_MULTIPLE_LINKS"]
+    alias.unlink()
 
 
 @pytest.mark.parametrize("drift_field", ["st_mtime_ns", "st_ctime_ns"])

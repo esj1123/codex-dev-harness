@@ -222,6 +222,84 @@ def test_render_structure_detects_missing_expected_file(tmp_path: Path) -> None:
     assert any("STATUS.md" in message for message in result.messages)
 
 
+@pytest.mark.parametrize("outcome", ["pass", "fail", "interrupt", "replace", "link", "external", "overwrite"])
+def test_render_tree_closeout(tmp_path: Path, monkeypatch, capsys, outcome: str) -> None:
+    repo = tmp_path / "repo"
+    rendered_readiness_repo(repo)
+    monkeypatch.setattr(run_eval, "fresh_path", lambda prefix: tmp_path / "render")
+    roots = []
+    scan = run_eval.scan_target
+
+    def observe(target):
+        roots.append(target.parent)
+        result = scan(target)
+        if outcome == "interrupt":
+            raise KeyboardInterrupt
+        if outcome == "replace":
+            target.parent.rename(tmp_path / "moved")
+            target.parent.mkdir()
+        if outcome in ("replace", "external"):
+            (target.parent / "foreign").write_bytes(b"external")
+        if outcome == "link":
+            create_directory_link(target.parent / "link", repo / "templates")
+        if outcome == "overwrite":
+            file = target / "STATUS.md"
+            before = file.stat()
+            file.write_bytes(b"x" * before.st_size)
+            os.utime(file, ns=(before.st_atime_ns, before.st_mtime_ns))
+        return result
+
+    monkeypatch.setattr(run_eval, "scan_target", observe)
+    case = rendered_readiness_case(16 if outcome == "fail" else 13)
+    if outcome == "interrupt":
+        with pytest.raises(KeyboardInterrupt):
+            run_eval.run_rendered_readiness(repo, case)
+    else:
+        result = run_eval.run_rendered_readiness(repo, case)
+        assert result.passed == (outcome == "pass")
+    root, = roots
+    if outcome == "pass":
+        assert not root.exists()
+    else:
+        assert root.is_dir() and str(root) in capsys.readouterr().err
+        if outcome in ("replace", "external"):
+            assert (root / "foreign").read_bytes() == b"external"
+        if outcome == "overwrite":
+            assert next(root.rglob("STATUS.md")).read_bytes().startswith(b"x")
+        if outcome == "link":
+            assert (root / "link").samefile(repo / "templates")
+            remove_directory_link(root / "link")
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_rendered_readiness_keeps_previous_render_independent(tmp_path, monkeypatch, replace):
+    repo = tmp_path / "repo"
+    rendered_readiness_repo(repo)
+    root = tmp_path / "render"
+    monkeypatch.setattr(run_eval, "fresh_path", lambda prefix: root)
+    render = run_eval.render_templates
+    targets = []
+
+    def render_next(**kwargs):
+        if targets and replace:
+            replacement = tmp_path / "replacement"
+            replacement.write_bytes(b"external")
+            replacement.replace(targets[0] / "STATUS.md")
+        targets.append(kwargs["target"])
+        return render(**kwargs)
+
+    monkeypatch.setattr(run_eval, "render_templates", render_next)
+    case = rendered_readiness_case()
+    names = ["first" if replace else "1-demo", "demo"]
+    case["renders"] = [dict(case["renders"][0], name=name) for name in names]
+    result = run_eval.run_rendered_readiness(repo, case)
+    assert result.passed is not replace, result.messages
+    if replace:
+        assert (targets[0] / "STATUS.md").read_bytes() == b"external"
+    else:
+        assert not root.exists()
+
+
 def test_rendered_readiness_passes_scanner_threshold(tmp_path: Path) -> None:
     rendered_readiness_repo(tmp_path)
 
@@ -231,10 +309,11 @@ def test_rendered_readiness_passes_scanner_threshold(tmp_path: Path) -> None:
     assert "1" in result.messages[0]
 
 
-def test_rendered_readiness_detects_low_score(tmp_path: Path) -> None:
-    rendered_readiness_repo(tmp_path)
+def test_rendered_readiness_detects_low_score(tmp_path: Path, monkeypatch) -> None:
+    rendered_readiness_repo(tmp_path / "repo")
+    monkeypatch.setattr(run_eval, "fresh_path", lambda prefix: tmp_path / "low-score")
 
-    result = run_eval.run_rendered_readiness(tmp_path, rendered_readiness_case(min_score=16))
+    result = run_eval.run_rendered_readiness(tmp_path / "repo", rendered_readiness_case(min_score=16))
 
     assert result.passed is False
     assert any("below minimum 16" in message for message in result.messages)
@@ -1000,6 +1079,7 @@ def test_report_hardlink_is_rejected_before_any_output(
     assert protected.read_bytes() == b"preserve protected content\n"
     assert {relative: (repo / relative).read_bytes() for relative in options.values()} == before
     assert not list((repo / "artifacts").glob(".*.codex-*.tmp"))
+    (repo / options[slot]).unlink()
 
 
 @pytest.mark.parametrize("slot", ["--report", "--summary-report", "--cases-report"])
@@ -1080,6 +1160,7 @@ def test_all_report_paths_are_rechecked_after_eval_before_first_write(
     assert legacy.read_bytes() == b"preserve previous legacy\n"
     assert not (repo / options["--summary-report"]).exists()
     assert not list((repo / "artifacts").glob(".*.codex-*.tmp"))
+    (repo / options["--cases-report"]).unlink()
 
 
 def test_report_writer_rejects_link_added_after_path_validation(tmp_path: Path) -> None:
@@ -1095,6 +1176,7 @@ def test_report_writer_rejects_link_added_after_path_validation(tmp_path: Path) 
 
     assert outside.read_bytes() == b"preserve write-time target\n"
     assert destination.read_bytes() == outside.read_bytes()
+    destination.unlink()
 
 
 @pytest.mark.parametrize("passing", [False, True])
@@ -1314,10 +1396,11 @@ def test_distinct_resolved_report_keys_keep_lexical_safety_and_writes(
     assert not list((repo / "artifacts").rglob(".*.codex-*.tmp"))
 
 
-def test_rendered_readiness_honors_explicit_coverage_result_filter(tmp_path: Path) -> None:
-    rendered_readiness_repo(tmp_path)
+def test_rendered_readiness_honors_explicit_coverage_result_filter(tmp_path: Path, monkeypatch) -> None:
+    rendered_readiness_repo(tmp_path / "repo")
+    monkeypatch.setattr(run_eval, "fresh_path", lambda prefix: tmp_path / "coverage")
     case = rendered_readiness_case()
     case["renders"][0]["allowed_results"] = ["RECOGNIZED_EVIDENCE_COMPLETE"]
-    result = run_eval.run_rendered_readiness(tmp_path, case)
+    result = run_eval.run_rendered_readiness(tmp_path / "repo", case)
     assert result.passed is False
     assert any("not in allowed results" in finding for finding in result.messages)

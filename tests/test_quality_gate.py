@@ -93,7 +93,6 @@ def create_directory_link(link: Path, target: Path) -> None:
             ["cmd", "/c", "mklink", "/J", str(link), str(target)],
             check=False,
             capture_output=True,
-            text=True,
         )
         assert result.returncode == 0, result.stderr or result.stdout
     else:
@@ -1089,6 +1088,16 @@ def test_local_wrapper_defaults_to_full_and_routine_excludes_only_exact_held_fil
     assert 'Invoke-PythonStep "pytest" $PytestArgs' in local
 
 
+def _probe_temp_commands() -> str:
+    return (
+        f'@if "%~1"=="-B" ("{sys.executable}" %* & exit /b)\r\n'
+        f'@if defined HARNESS_VERIFY_TREE "{sys.executable}" -B -c '
+        '"from scripts.verification_temp import RunTree, Path, os; '
+        "tree=RunTree(Path(os.environ['HARNESS_VERIFY_TREE'])); "
+        'tree.finish(tree.seal(), deferred=True)"\r\n'
+    )
+
+
 def _wrapper_pytest_args(
     tmp_path: Path, lane: str, *, explicit: bool, basetemp_root: Path | None = None
 ) -> list[str]:
@@ -1098,7 +1107,7 @@ def _wrapper_pytest_args(
     argument_log = tmp_path / f"{lane.lower()}-{invocation_kind}-arguments.txt"
     python_shim = tmp_path / f"python-{lane.lower()}-{invocation_kind}.cmd"
     python_shim.write_text(
-        '@echo off\r\n>>"%CODEX_TEST_ARGUMENT_LOG%" echo %*\r\nexit /b 0\r\n',
+        _probe_temp_commands() + '@echo off\r\n>>"%CODEX_TEST_ARGUMENT_LOG%" echo %*\r\nexit /b 0\r\n',
         encoding="utf-8",
     )
     environment = os.environ.copy()
@@ -1142,7 +1151,7 @@ def _wrapper_pytest_args(
 
 def _run_wrapper_basetemp_validation(
     tmp_path: Path, label: str, root: str | Path
-) -> tuple[subprocess.CompletedProcess[str], Path]:
+) -> tuple[subprocess.CompletedProcess[bytes], Path]:
     argument_log = tmp_path / f"{label}-arguments.txt"
     python_shim = tmp_path / f"python-{label}.cmd"
     python_shim.write_text(
@@ -1166,7 +1175,6 @@ def _run_wrapper_basetemp_validation(
         cwd=Path.cwd(),
         env=environment,
         capture_output=True,
-        text=True,
         timeout=60,
         check=False,
     )
@@ -1214,7 +1222,7 @@ def _environment_probe_batch(log_variable: str, *, exit_code: int = 0) -> str:
         "PYTHONPATH",
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD",
     ]
-    lines = ["@echo off", f'>>"%{log_variable}%" echo BEGIN']
+    lines = ["@echo off", _probe_temp_commands(), f'>>"%{log_variable}%" echo BEGIN']
     for key in keys:
         value = "%*" if key == "ARGS" else f"%{key}%"
         lines.append(f'>>"%{log_variable}%" echo {key}={value}')
@@ -1316,7 +1324,8 @@ def test_local_wrapper_sanitizes_git_environment_for_every_child(
         assert record["PYTHONPATH"] == ""
         assert record["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1"
     pytest_record = next(record for record in records if record["ARGS"].startswith("-m pytest "))
-    assert pytest_record["ARGS"].split() == [
+    observed = pytest_record["ARGS"].split()
+    assert observed[:-1] == [
         "-m",
         "pytest",
         "tests",
@@ -1324,7 +1333,9 @@ def test_local_wrapper_sanitizes_git_environment_for_every_child(
         "-rs",
         "-p",
         "no:cacheprovider",
+        "--basetemp",
     ]
+    assert Path(observed[-1]).is_absolute()
 
 
 def test_release_wrapper_sanitizes_environment_before_first_git_command(
@@ -1433,6 +1444,12 @@ def test_local_wrapper_lane_arguments_produce_exact_collection_difference(
     explicit_full_args = _wrapper_pytest_args(tmp_path, "Full", explicit=True)
     routine_args = _wrapper_pytest_args(tmp_path, "Routine", explicit=True)
     core_args = _wrapper_pytest_args(tmp_path, "Core", explicit=True)
+    paths = set()
+    for args in (default_full_args, explicit_full_args, routine_args, core_args):
+        index = args.index("--basetemp")
+        paths.add(Path(args.pop(index + 1)))
+        args.pop(index)
+    assert len(paths) == 4 and all(p.is_absolute() and not p.exists() for p in paths)
     assert default_full_args == explicit_full_args
     assert default_full_args == [
         "tests",
@@ -1485,7 +1502,32 @@ def test_local_wrapper_lane_arguments_produce_exact_collection_difference(
     )
 
 
-def test_local_wrapper_accepts_external_pytest_basetemp_root(tmp_path: Path) -> None:
+@pytest.fixture(params=["default", "missing", "blocked"])
+def os_temp_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest,
+):
+    if request.param == "default":
+        yield
+        return
+
+    parent = tmp_path / "unavailable-os-temp"
+    if request.param == "blocked":
+        parent.write_bytes(b"synthetic temp boundary")
+    temp = parent / "temp"
+    monkeypatch.setenv("TMP", str(temp))
+    monkeypatch.setenv("TEMP", str(temp))
+    yield
+    # PowerShell startup itself may create a missing TEMP directory. The
+    # wrapper must still work when creation is impossible, without altering
+    # the existing filesystem barrier or creating a pytest child prematurely.
+    if request.param == "blocked":
+        assert not temp.exists()
+        assert parent.read_bytes() == b"synthetic temp boundary"
+
+
+def test_local_wrapper_accepts_external_pytest_basetemp_root(
+    tmp_path: Path, os_temp_root,
+) -> None:
     external_root = tmp_path / "external-pytest-root"
     external_root.mkdir()
 
@@ -1516,6 +1558,8 @@ def test_local_wrapper_rejects_invalid_pytest_basetemp_before_python(
 ) -> None:
     cases = [
         ("relative", "relative-pytest-root", "must be an absolute path"),
+        ("root-relative", r"\relative-pytest-root", "must be an absolute path"),
+        ("drive-relative", f"{Path.cwd().drive}relative-pytest-root", "must be an absolute path"),
         ("missing", tmp_path / "missing-root", "must be an existing directory"),
         ("inside-repo", Path.cwd() / "tests", "must remain outside the repository"),
         ("whitespace", "   ", "must not be empty or whitespace"),
@@ -1526,7 +1570,7 @@ def test_local_wrapper_rejects_invalid_pytest_basetemp_before_python(
             tmp_path, label, root
         )
         assert result.returncode != 0
-        assert expected_message in f"{result.stdout}\n{result.stderr}"
+        assert expected_message.encode("ascii") in result.stdout + b"\n" + result.stderr
         assert not argument_log.exists()
 
 
@@ -1535,20 +1579,15 @@ def test_local_wrapper_rejects_reparse_pytest_basetemp_root(tmp_path: Path) -> N
     target = tmp_path / "junction-target"
     junction = tmp_path / "junction-root"
     target.mkdir()
-    created = subprocess.run(
-        ["cmd.exe", "/c", "mklink", "/J", str(junction), str(target)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if created.returncode != 0:
-        pytest.skip(f"junction creation unavailable: {created.stderr or created.stdout}")
-
-    result, argument_log = _run_wrapper_basetemp_validation(
-        tmp_path, "reparse", junction
-    )
+    create_directory_link(junction, target)
+    try:
+        result, argument_log = _run_wrapper_basetemp_validation(
+            tmp_path, "reparse", junction
+        )
+    finally:
+        remove_directory_link(junction)
     assert result.returncode != 0
-    assert "must not be a reparse point" in f"{result.stdout}\n{result.stderr}"
+    assert b"must not be a reparse point" in result.stdout + b"\n" + result.stderr
     assert not argument_log.exists()
 
 
@@ -1916,6 +1955,7 @@ def test_secret_scan_gate_rejects_tracked_hardlink(tmp_path: Path) -> None:
 
     assert result.passed is False
     assert result.messages == ["tracked.txt is a multiply-linked file"]
+    alias.unlink()
 
 
 def test_secret_scan_gate_rejects_tracked_parent_junction_or_symlink(
@@ -2538,7 +2578,7 @@ def _run_local_json_probe(tmp_path: Path, *, lane: str = "Core", mode: str = "su
             'Write-Output "probe without native exit"\n', encoding="utf-8")
     else:
         probe.write_text(
-            '@echo off\r\n>>"%CODEX_TEST_ARGUMENT_LOG%" echo %*\r\n'
+            _probe_temp_commands() + '@echo off\r\n>>"%CODEX_TEST_ARGUMENT_LOG%" echo %*\r\n'
             'if not exist "%CODEX_TEST_SELECTION_MARKER%" (\r\n'
             '  type nul > "%CODEX_TEST_SELECTION_MARKER%"\r\n  exit /b 0\r\n)\r\n'
             'echo observed-child-stdout\r\necho observed-child-stderr 1>&2\r\n'
@@ -2610,7 +2650,7 @@ def test_local_json_verdict_matches_observed_success_and_arguments(tmp_path: Pat
 @pytest.mark.skipif(os.name != "nt", reason="PowerShell child probes require Windows")
 @pytest.mark.parametrize(("mode", "failed_index", "exit_code"), [("pytest_failure", 1, 37), ("quality_failure", 3, 23)])
 def test_local_json_failure_preserves_code_and_never_runs_later_steps(tmp_path: Path, mode: str, failed_index: int, exit_code: int) -> None:
-    result, calls, _, _ = _run_local_json_probe(tmp_path, mode=mode)
+    result, calls, _, _ = _run_local_json_probe(tmp_path, mode=mode, basetemp=True)
     report = json.loads(result.stdout)
     assert result.returncode == report["exit_code"] == exit_code
     assert report["status"] == "FAIL" and report["reason_codes"]
@@ -2704,12 +2744,14 @@ def test_local_json_assessment_rejects_incomplete_or_contradictory_records(tmp_p
 
 def _run_parent_junction_probe(
     tmp_path: Path, *, diagnostic: bool, into_repo: bool,
-) -> tuple[subprocess.CompletedProcess[str], Path, Path, Path]:
+    repo_alias: bool = False,
+) -> tuple[subprocess.CompletedProcess[bytes], Path, Path, Path]:
     # Only synthetic directories are targeted. The original wrapper is copied
     # unchanged and child invocations go to a benign argument-recording shim.
     repo = tmp_path / "r"
     wrapper = repo / "scripts" / "run_local_verify.ps1"
     write(wrapper, Path("scripts/run_local_verify.ps1").read_text(encoding="utf-8"))
+    write(repo / "scripts/verification_temp.py", Path("scripts/verification_temp.py").read_text(encoding="utf-8"))
     target = repo if into_repo else tmp_path / "outside"
     child = target / "child"
     child.mkdir(parents=True)
@@ -2729,18 +2771,19 @@ def _run_parent_junction_probe(
         },
     }
     shim.write_bytes((
-        '@echo off\r\n>>"%CODEX_TEST_PARENT_JUNCTION_LOG%" echo %*\r\n'
+        _probe_temp_commands() + '@echo off\r\n>>"%CODEX_TEST_PARENT_JUNCTION_LOG%" echo %*\r\n'
         + "echo " + json.dumps(checker, separators=(",", ":"))
         + "\r\nexit /b 0\r\n"
     ).encode("ascii"))
     environment = os.environ.copy()
     environment.update(PYTHON=str(shim), CODEX_TEST_PARENT_JUNCTION_LOG=str(log))
     alias = tmp_path / "alias"
-    create_directory_link(alias, target)
-    candidate = alias / "child"
+    create_directory_link(alias, repo if repo_alias else target)
+    candidate = child if repo_alias else alias / "child"
+    invoked_wrapper = alias / "scripts" / wrapper.name if repo_alias else wrapper
     command = [
         "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
-        "-File", str(wrapper), "-PytestBaseTempRoot", str(candidate),
+        "-File", str(invoked_wrapper), "-PytestBaseTempRoot", str(candidate),
     ]
     if diagnostic:
         command.extend(["-EnvironmentOnly", "-Json"])
@@ -2750,7 +2793,7 @@ def _run_parent_junction_probe(
         assert not getattr(candidate, "is_junction", lambda: False)()
         result = subprocess.run(
             command, cwd=repo, env=environment, capture_output=True,
-            text=True, timeout=60, check=False,
+            timeout=60, check=False,
         )
     finally:
         remove_directory_link(alias)
@@ -2766,18 +2809,19 @@ def test_parent_junction_basetemp_is_rejected_before_python(
     )
 
     assert result.returncode != 0
-    assert "reparse-point ancestors" in result.stdout + result.stderr
+    assert b"reparse-point ancestors" in result.stdout + result.stderr
     assert not log.exists()
     assert list(child.iterdir()) == []
 
 
+@pytest.mark.parametrize("repo_alias", [False, True])
 def test_parent_junction_environment_diagnostic_is_blocked_without_writes(
-    tmp_path: Path,
+    tmp_path: Path, repo_alias: bool, os_temp_root,
 ) -> None:
     result, log, child, candidate = _run_parent_junction_probe(
-        tmp_path, diagnostic=True, into_repo=True
+        tmp_path, diagnostic=True, into_repo=True, repo_alias=repo_alias
     )
-    report = json.loads(result.stdout)
+    report = json.loads(result.stdout.decode("ascii"))
 
     assert result.returncode == 1
     assert report["status"] == "FAIL"
@@ -2785,12 +2829,187 @@ def test_parent_junction_environment_diagnostic_is_blocked_without_writes(
     assert "PYTEST_BASETEMP_ROOT_INVALID" in report["reason_codes"]
     assert report["candidate_class"] == "explicit_env"
     assert report["performed_actions"] == []
-    assert str(candidate) not in result.stdout and str(tmp_path) not in result.stdout
+    # Inspect decoded JSON values and keys, not their escaped representation.
+    pending = [report]
+    while pending:
+        value = pending.pop()
+        if isinstance(value, dict):
+            pending.extend(value.keys())
+            pending.extend(value.values())
+        elif isinstance(value, list):
+            pending.extend(value)
+        elif isinstance(value, str):
+            for protected in (
+                str(candidate), str(tmp_path),
+                str(tmp_path.relative_to(tmp_path.anchor)),
+            ):
+                assert protected.casefold() not in value.casefold()
     calls = log.read_text(encoding="utf-8").splitlines()
     assert len(calls) == 1
     assert calls[0].startswith("scripts/verify_dev_environment.py ")
     assert "--runtime-identity" in calls[0]
     assert list(child.iterdir()) == []
+
+
+@pytest.mark.parametrize("into_repo", [False, True])
+def test_repository_junction_alias_preserves_basetemp_boundary(
+    tmp_path: Path, into_repo: bool,
+) -> None:
+    result, log, child, _ = _run_parent_junction_probe(
+        tmp_path, diagnostic=False, into_repo=into_repo, repo_alias=True,
+    )
+
+    if into_repo:
+        assert result.returncode != 0
+        assert b"must remain outside the repository" in result.stdout + result.stderr
+        assert not log.exists()
+    else:
+        assert result.returncode == 0, result.stderr
+        assert log.exists()
+    assert list(child.iterdir()) == []
+
+
+@pytest.mark.parametrize("codepage", [949, 65001])
+@pytest.mark.parametrize("probe", ["invalid-root", "parent-junction"])
+def test_basetemp_rejection_preserves_bytes_across_console_codepages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, codepage: int, probe: str,
+) -> None:
+    original_run = subprocess.run
+
+    def run_with_codepage(command, **kwargs):
+        if command[0].lower() == "powershell.exe":
+            file_index = command.index("-File")
+            assert command[file_index + 2] == "-PytestBaseTempRoot"
+            assert len(command) == file_index + 4
+            wrapper = command[file_index + 1].replace("'", "''")
+            root = command[file_index + 3].replace("'", "''")
+            command = command[:file_index] + [
+                "-Command",
+                f"[Console]::OutputEncoding = [Text.Encoding]::GetEncoding({codepage}); "
+                f"& '{wrapper}' -PytestBaseTempRoot '{root}'",
+            ]
+            kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+        return original_run(command, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", run_with_codepage)
+    if probe == "invalid-root":
+        result, log = _run_wrapper_basetemp_validation(
+            tmp_path, "codepage", "relative-pytest-root"
+        )
+        expected = b"must be an absolute path"
+    else:
+        result, log, child, _ = _run_parent_junction_probe(
+            tmp_path, diagnostic=False, into_repo=True
+        )
+        expected = b"reparse-point ancestors"
+        assert list(child.iterdir()) == []
+    assert result.returncode != 0
+    assert isinstance(result.stdout, bytes) and isinstance(result.stderr, bytes)
+    assert expected in result.stdout + result.stderr
+    assert not log.exists()
+
+
+def test_directory_link_capture_preserves_non_ascii_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / "\ud55c\uae00"
+    link = tmp_path / "junction"
+    target.mkdir()
+    original_run = subprocess.run
+    observed = []
+
+    def run_with_codepage(command, **kwargs):
+        assert command[:4] == ["cmd", "/c", "mklink", "/J"]
+        command = (
+            f'cmd /d /s /c "chcp 949 >nul & mklink /J "{command[4]}" "{command[5]}""'
+        )
+        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+        result = original_run(command, **kwargs)
+        observed.append(result)
+        return result
+
+    monkeypatch.setattr(subprocess, "run", run_with_codepage)
+    create_directory_link(link, target)
+    try:
+        assert observed[0].returncode == 0
+        assert isinstance(observed[0].stdout, bytes)
+        assert "\ud55c\uae00".encode("cp949") in observed[0].stdout
+        assert list(target.iterdir()) == []
+    finally:
+        remove_directory_link(link)
+
+
+@pytest.mark.parametrize("mode", ["pass", "gate", "replace", "unexpected", "interrupt", "release", "checksum", "missing", "late"])
+def test_wrapper_retains_until_last_success(tmp_path: Path, mode: str) -> None:
+    repo = tmp_path / "repo"
+    parent = tmp_path / "runs"
+    parent.mkdir()
+    for name in ("scripts/run_local_verify.ps1", "scripts/run_release_verify.ps1",
+                 "scripts/verification_temp.py", "tests/conftest.py"):
+        write(repo / name, Path(name).read_text(encoding="utf-8"))
+    write(repo / "tests/test_fixture.py",
+          "from pathlib import Path\n"
+          "def test_data(tmp_path):\n"
+          "    Path('root.txt').write_text(str(tmp_path.parent))\n"
+          "    (tmp_path / 'test.db').write_bytes(b'synthetic')\n"
+          + ("def test_next():\n    next(Path(Path('root.txt').read_text()).rglob('test.db')).with_name('foreign').write_text('keep')\n" if mode == "late" else "")
+          + ("    raise KeyboardInterrupt\n" if mode == "interrupt" else ""))
+    for name in ("verify_dev_environment", "render_template", "generate_manifest"):
+        write(repo / f"scripts/{name}.py", "pass\n")
+    write(repo / "scripts/run_eval.py",
+          "pass\n" if mode == "missing" else
+          "from verification_temp import RunTree, Path, os\n"
+          "t = RunTree(Path(os.environ['HARNESS_VERIFY_TREE']))\n"
+          "t.finish(t.seal(), deferred=True)\n")
+    write(repo / "scripts/quality_gate.py",
+          "from pathlib import Path\n"
+          "root = Path(Path('root.txt').read_text())\n"
+          "assert list(root.rglob('test.db'))\n"
+          + {"gate": "raise SystemExit(23)\n",
+             "replace": "root.rename('saved'); root.mkdir(); (root/'user').write_text('keep')\n",
+             "unexpected": "(root/'user').write_text('keep')\n"}.get(mode, ""))
+    release = mode in ("release", "checksum")
+    if release:
+        write(repo / "artifacts/eval-report.json", "{}")
+        write(repo / "scripts/generate_checksums.py",
+              "from pathlib import Path\nassert Path(Path('root.txt').read_text()).exists()\n"
+              + ("raise SystemExit(22)\n" if mode == "checksum" else ""))
+        write(tmp_path / "git.cmd", "@echo off\nexit /b 0\n")
+    command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+               "scripts/run_release_verify.ps1" if release else "scripts/run_local_verify.ps1",
+               "-PytestBaseTempRoot", str(parent)]
+    if not release:
+        command.append("-Json")
+    result = subprocess.run(command, cwd=repo, capture_output=True, timeout=60,
+                            env=dict(os.environ, PYTHON=sys.executable,
+                                     PATH=str(tmp_path) + os.pathsep + os.environ["PATH"]))
+    if not release:
+        assert json.loads(result.stdout)["exit_code"] == result.returncode
+        assert str(parent).encode() not in result.stdout
+    root = Path((repo / "root.txt").read_text())
+    assert root.parent == parent
+    if mode in ("pass", "release"):
+        assert result.returncode == 0 and not list(parent.iterdir()), result.stderr
+    else:
+        assert result.returncode != 0 and str(root).encode() in result.stderr
+        if mode in ("replace", "unexpected"):
+            assert (root / "user").read_text() == "keep"
+        else:
+            assert next(root.rglob("test.db")).read_bytes() == b"synthetic"
+        if mode == "late":
+            assert next(root.rglob("foreign")).read_text() == "keep"
+        if mode == "checksum":
+            assert Path(f"{root}-report").is_dir()
+        if mode not in ("interrupt", "missing", "late"):
+            assert Path(f"{root}-eval").is_dir()
+
+
+def test_pytest_rejects_existing_base_without_clearing(tmp_path: Path) -> None:
+    marker = tmp_path / "pt/user"
+    write(marker, "keep")
+    result = _run_skip_policy_probe(tmp_path, "test_other.py", "def test_other(): pass\n")
+    assert result.returncode != 0 and str(marker.parent) in result.stderr
+    assert marker.read_text() == "keep"
 
 
 def _run_skip_policy_probe(
@@ -2800,6 +3019,7 @@ def _run_skip_policy_probe(
     tests = root / "tests"
     write(root / "pytest.ini", "[pytest]\n")
     write(tests / "conftest.py", (Path(__file__).parent / "conftest.py").read_text(encoding="utf-8"))
+    write(root / "scripts/verification_temp.py", Path("scripts/verification_temp.py").read_text(encoding="utf-8"))
     write(tests / "test_passing.py", "def test_passing():\n    assert True\n")
     write(tests / filename, source)
     environment = os.environ.copy()

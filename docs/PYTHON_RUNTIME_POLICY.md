@@ -80,8 +80,7 @@ The Local Verify wrapper can inspect that selection contract without running
 pytest, evals, gates, or renders:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -EnvironmentOnly -Json
-powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -EnvironmentOnly -Json -PytestBaseTempRoot C:\tmp
+powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -EnvironmentOnly -Json -PytestBaseTempRoot D:\Codex\_tmp
 ```
 
 The JSON reports only the safe candidate class, bounded interpreter ID,
@@ -89,18 +88,19 @@ executable SHA-256, expected and observed Python versions, lock match counts,
 `pip check`, basetemp readiness, reason codes, and
 `performed_actions: []`. It does not report an executable or temp path, create
 an environment, install dependencies, allocate the proposed basetemp child, or
-run a verification suite. `OS_DEFAULT_UNVERIFIED` means no explicit external
-basetemp root was supplied; it is not a claim that the OS temp directory is
-writable. `-Json` is accepted only with `-EnvironmentOnly`.
+run a verification suite. The local Windows default parent is `D:\Codex\_tmp`.
+Readiness is not a write probe. Without `-EnvironmentOnly`, `-Json` requests a
+[structured verification run](LOCAL_USAGE.md#structured-execution-result), not a diagnostic.
 
-Focused work may then run its scoped pytest command. The Local Verify wrapper
-uses the exact environment and runs, in order:
+For focused tests on this Windows workspace, follow the
+[manual pytest procedure](VERIFICATION.md#manual-verification-flow).
+The [Local Verify wrapper](VERIFICATION.md#local-verification-flow) uses the
+exact environment and runs, in order:
 
-```powershell
-python -m pytest tests --durations=50 -rs
-python scripts/run_eval.py
-python scripts/quality_gate.py
-```
+1. The selected pytest lane with `--durations=50 -rs -p no:cacheprovider`
+   and a fresh `--basetemp` child.
+2. `python scripts/run_eval.py`
+3. `python scripts/quality_gate.py`
 
 The wrapper then performs the three profile render dry-runs documented in
 `docs/VERIFICATION.md`.

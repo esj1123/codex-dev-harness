@@ -19,13 +19,15 @@ from pathlib import Path
 import re
 import stat
 import sys
-import tempfile
+from contextvars import ContextVar
+from functools import wraps
 from typing import Any
 
 
 sys.dont_write_bytecode = True
 
 try:
+    from verification_temp import RunTree, fresh_path
     from ai_readiness_scanner import scan_target
     from render_template import (
         _validate_destination_boundary,
@@ -36,6 +38,7 @@ try:
         template_destination,
     )
 except ModuleNotFoundError:
+    from scripts.verification_temp import RunTree, fresh_path
     from scripts.ai_readiness_scanner import scan_target
     from scripts.render_template import (
         _validate_destination_boundary,
@@ -161,6 +164,46 @@ def run_render_structure(repo_root: Path, case: dict[str, Any]) -> EvalResult:
     return EvalResult(case_result_name(case, "render_structure"), True, [f"validated render path lists: {len(all_planned)}"])
 
 
+_renders = ContextVar("render_trees", default=None)
+
+
+def _render_scope(function):
+    @wraps(function)
+    def execute(*args, **kwargs):
+        if _renders.get() is not None:
+            return function(*args, **kwargs)
+        trees = []
+        token = _renders.set(trees)
+        try:
+            result = function(*args, **kwargs)
+            payload = result if isinstance(result, dict) else None
+            if payload is not None:
+                result = payload["exit_code"]
+            passed = result == 0 if isinstance(result, int) else result.passed
+            if passed:
+                try:
+                    for tree, proof, _ in trees:
+                        tree.finish(proof, deferred=payload is None and str(tree.path) == os.getenv("HARNESS_VERIFY_TREE"))
+                except (OSError, ValueError) as exc:
+                    print(f"Eval closeout blocked: {exc}", file=sys.stderr)
+                    if payload is not None:
+                        print(json.dumps(exception_to_json_result(), sort_keys=True, separators=(",", ":")))
+                    if isinstance(result, int):
+                        return 1
+                    failure = EvalResult("rendered_readiness", False, ["unsafe render tree"])
+                    return failure if isinstance(result, EvalResult) else EvalSummary(False, [failure])
+                trees.clear()
+            if payload is not None:
+                print(json.dumps(payload, sort_keys=True, separators=(",", ":")))
+            return result
+        finally:
+            _renders.reset(token)
+            for tree, _, _ in trees:
+                print(f"Preserved eval tree: {tree.path}", file=sys.stderr)
+    return execute
+
+
+@_render_scope
 def run_rendered_readiness(repo_root: Path, case: dict[str, Any]) -> EvalResult:
     name = case_result_name(case, "rendered_readiness")
     findings: list[str] = []
@@ -191,21 +234,33 @@ def run_rendered_readiness(repo_root: Path, case: dict[str, Any]) -> EvalResult:
             findings.append(f"{render_name}: missing render config: {config_relative}")
             continue
 
-        with tempfile.TemporaryDirectory(prefix="codex_harness_render_eval_") as temp_dir:
-            target = Path(temp_dir) / render_name
-            try:
-                with redirect_stdout(io.StringIO()):
-                    render_templates(config_path=config_path, target=target, repo_root=repo_root, dry_run=False)
-            except Exception as exc:  # noqa: BLE001 - eval should report render failures.
-                findings.append(f"{render_name}: render failed: {exc}")
-                continue
+        planned = os.getenv("HARNESS_VERIFY_TREE")
+        trees = _renders.get()
+        if not trees:
+            tree = RunTree(Path(planned) if planned else fresh_path("codex_harness_render_eval"))
+            trees.append((tree, None, set()))
+        tree, previous, expected = trees[0]
+        target = tree.path / f"{len(tree.children)}-{render_name}"
+        try:
+            if previous is not None and tree.seal(expected) != previous:
+                raise ValueError("Previous render changed")
+            with redirect_stdout(io.StringIO()):
+                outputs = render_templates(config_path=config_path, target=target, repo_root=repo_root, dry_run=False)
+            tree.register(target)
+            tree.finish_fixture(target)
+            expected.update(path for output in outputs for path in (output, *output.parents)
+                            if path.is_relative_to(target))
+            trees[0] = (tree, tree.seal(expected), expected)
+        except Exception as exc:  # noqa: BLE001 - eval should report render failures.
+            findings.append(f"{render_name}: render failed: {exc}")
+            continue
 
-            scan = scan_target(target)
-            checked += 1
-            if scan.score < min_score:
-                findings.append(f"{render_name}: readiness score {scan.score}/16 below minimum {min_score}")
-            if allowed_results and scan.result not in allowed_results:
-                findings.append(f"{render_name}: readiness result {scan.result} not in allowed results")
+        scan = scan_target(target)
+        checked += 1
+        if scan.score < min_score:
+            findings.append(f"{render_name}: readiness score {scan.score}/16 below minimum {min_score}")
+        if allowed_results and scan.result not in allowed_results:
+            findings.append(f"{render_name}: readiness result {scan.result} not in allowed results")
 
     if findings:
         return EvalResult(name, False, findings)
@@ -507,6 +562,7 @@ def discover_case_paths(repo_root: Path) -> list[Path]:
     return sorted(case_dir.glob(CASE_PATTERN), key=lambda path: path.name)
 
 
+@_render_scope
 def run_all(repo_root: Path = REPO_ROOT, case_paths: list[Path] | None = None) -> EvalSummary:
     repo_root = repo_root.resolve()
     if case_paths is None:
@@ -728,6 +784,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+@_render_scope
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -771,9 +828,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.json:
         print_summary(summary, stream=sys.stderr)
-        payload = summary_to_json_result(summary)
-        print(json.dumps(payload, sort_keys=True, separators=(",", ":")))
-        return payload["exit_code"]
+        return summary_to_json_result(summary)
 
     # Evaluation may take time. Recheck the complete output set before the
     # first write; each individual publication also rechecks its boundary.

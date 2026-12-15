@@ -154,14 +154,16 @@ approval, integration, release, or deployment.
 
 ## Local Verification Flow
 
-Select the lane from the task's required scope. For official Core integration:
+Select the lane from the task's required scope. On this Windows workspace,
+pass the existing `D:\Codex\_tmp` parent for every local lane. For official
+Core integration:
 
-`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Core`
+`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Core -PytestBaseTempRoot D:\Codex\_tmp`
 
 Before choosing a verification lane, the same wrapper can emit a read-only
 environment diagnostic and exit:
 
-`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -EnvironmentOnly -Json`
+`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -EnvironmentOnly -Json -PytestBaseTempRoot D:\Codex\_tmp`
 
 This mode performs candidate environment checks only. It does not run pytest,
 standalone eval, the quality gate, or render dry-runs, and it does not install,
@@ -172,19 +174,17 @@ status, basetemp readiness, bounded reason codes, and
 not `FOCUSED_FEATURE (V1)`, `LOCAL_INTEGRATION (V2)`, approval, or
 authorization.
 
-To keep pytest state outside the repository and away from an inaccessible OS
-temp root, an existing absolute non-reparse directory may be supplied:
-
-`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -PytestBaseTempRoot D:\Codex\_tmp\CODEX-HARNESS`
-
-The wrapper allocates a unique, initially nonexistent child below that root and
-passes it to pytest as `--basetemp`. It never auto-deletes that child. Relative,
+`-PytestBaseTempRoot` takes an existing absolute directory outside the
+repository with no reparse points in its path. The wrapper selects a unique,
+initially nonexistent child and passes **only the child** to pytest as
+`--basetemp`. The Harness hook creates it exclusively, rejecting existing paths. Relative,
 missing, repository-internal, empty, and reparse-point roots fail before Python
 selection during a verification run. In `EnvironmentOnly` mode those inputs
 produce a path-free `PYTEST_BASETEMP_ROOT_INVALID` result and no child is
-created. When the parameter is omitted, the diagnostic reports
-`OS_DEFAULT_UNVERIFIED`; an actual verification run retains normal OS-temp
-behavior. Pytest's cache provider is disabled in both verification modes.
+created. The diagnostic also checks the default parent, `D:\Codex\_tmp`
+on local Windows or `RUNNER_TEMP` on hosted Windows. Only that parent or a
+directory below it is allowed. If the root is unavailable, stop and report
+the blocker. The wrapper disables pytest's cache provider.
 
 The wrapper runs the selected pytest lane with the 50 slowest durations and skip reasons,
 the no-report standalone eval, the quality gate, and all three example render
@@ -193,16 +193,14 @@ dry-runs in that order. It does not write rendered files and does not use
 verification does not claim a zero-filesystem-write execution.
 
 The default lane remains `Full` for CLI compatibility and supplies the
-extended regression superset. The explicit `Core` lane is the official
-integration pytest scope:
+extended regression superset, including optional/held tests:
 
-`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Core`
+`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Full -PytestBaseTempRoot D:\Codex\_tmp`
 
-The unchanged no-argument command runs `Full`, including optional/held tests.
 For faster, non-authoritative local feedback, select the explicit `Routine`
 lane:
 
-`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Routine`
+`powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Routine -PytestBaseTempRoot D:\Codex\_tmp`
 
 `Routine` runs the same environment verification, standalone eval, core
 quality gate, and three render dry-runs. Its pytest step excludes only the
@@ -236,6 +234,23 @@ Before selecting Python, the wrapper removes ambient `PYTEST_ADDOPTS`,
 autoload. The test session also isolates temporary Git repositories from
 global config, signing, hooks, and interactive credential prompts. Platform
 skips are limited to the reviewed node-and-reason policy in `tests/conftest.py`.
+
+### Windows local test closeout
+
+1. Keep the exact `Pytest basetemp:` path from text output or the fresh path
+   selected for a direct pytest run. For [JSON runs](LOCAL_USAGE.md#structured-execution-result),
+   use a dedicated per-invocation parent. A planned path may never be created.
+2. Only private synthetic outputs belong in these trees. Never place external
+   inputs, user work, recovery data or required evidence there. The wrapper
+   waits for child exit and all checks through the final render dry-run.
+   Release verification defers closeout through checksum verification.
+3. On success, the tool checks creation identities and the sealed inventory
+   including file hashes before removing individual entries and empty
+   directories. On failure, interruption, unknown ownership, replacement,
+   links or unexpected entries preserve the tree and check stderr for paths.
+   Never sweep earlier runs or recursively delete the shared parent.
+   Verify absence and retained material; report leftovers with path, known
+   size and reason. The wrapper never removes the caller's parent.
 
 ## Read-Only CI Verification Flow
 
@@ -377,7 +392,20 @@ Run:
 
 `python -m pip install -r requirements-dev.txt`
 
-`python -m pytest`
+On this Windows workspace, first confirm `basetemp_readiness: READY` for
+`D:\Codex\_tmp` with the [local diagnostic](#local-verification-flow).
+Use a new, nonexistent child for **each** direct pytest invocation. Never pass the
+parent or reuse a path: pytest can clear an existing `--basetemp` directory.
+
+```powershell
+$pytestRun = Join-Path 'D:\Codex\_tmp' ("pytest-" + [guid]::NewGuid().ToString('N'))
+if (Test-Path -LiteralPath $pytestRun -ErrorAction Stop) { throw 'Path already exists' }
+else { python -m pytest -p no:cacheprovider --basetemp "$pytestRun" }
+```
+
+For focused tests, put the selection after `"$pytestRun"` inside the `else`
+block. Keep `$pytestRun` for
+[Windows local test closeout](#windows-local-test-closeout).
 
 `python scripts/quality_gate.py`
 
@@ -392,13 +420,9 @@ needed.
 
 ## AI Readiness Scanner Flow
 
-Focused scanner tests:
-
-`python -m pytest tests/test_ai_readiness_scanner.py`
-
-Full tests:
-
-`python -m pytest`
+Use the [manual verification flow](#manual-verification-flow) with
+`tests/test_ai_readiness_scanner.py` for focused scanner tests or no selector
+for full tests. Use a fresh path each time.
 
 Scanner Markdown output:
 

@@ -1020,6 +1020,7 @@ def test_parent_junction_is_rejected_without_changing_target(tmp_path: Path) -> 
         generate_corpus_digest.check_digest(tmp_path, tmp_path / "artifacts" / digest_path.name)
 
     assert (real_artifacts / digest_path.name).read_bytes() == before
+    (tmp_path / "artifacts").rmdir()
 
 
 def test_leaf_reparse_is_rejected_without_changing_previous_bytes(
@@ -1037,6 +1038,7 @@ def test_leaf_reparse_is_rejected_without_changing_previous_bytes(
         generate_corpus_digest.check_digest(tmp_path, digest_path)
 
     assert previous.read_bytes() == before
+    digest_path.rmdir()
 
 
 def test_digest_hardlink_is_rejected_without_changing_bytes(tmp_path: Path) -> None:
@@ -1050,6 +1052,7 @@ def test_digest_hardlink_is_rejected_without_changing_bytes(tmp_path: Path) -> N
         )
 
     assert digest_path.read_bytes() == before
+    digest_path.with_name("digest-alias.json").unlink()
 
 
 def test_rebaseline_spec_hardlink_is_rejected_without_digest_write(
@@ -1073,6 +1076,7 @@ def test_rebaseline_spec_hardlink_is_rejected_without_digest_write(
         )
 
     assert digest_path.read_bytes() == before
+    spec_path.with_name("source-set-alias.json").unlink()
 
 
 def test_directory_leaf_and_non_directory_parent_are_rejected(
@@ -1247,10 +1251,11 @@ def test_invalid_provenance_uses_existing_cli_exit_two(
     assert "git_sha" in capsys.readouterr().err
 
 
-def test_non_ancestor_recorded_sha_fails_closed(tmp_path: Path) -> None:
+def test_non_ancestor_recorded_sha_fails_closed(
+    tmp_path: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
     digest_path = prepare_valid_digest(tmp_path)
-    unrelated = tmp_path.parent / f"{tmp_path.name}-unrelated"
-    unrelated.mkdir()
+    unrelated = tmp_path_factory.mktemp("unrelated")
     write(unrelated / "unrelated.txt", "unrelated\n")
     init_git_repo(unrelated)
     unrelated_sha = commit_all(unrelated, "unrelated")
