@@ -369,8 +369,12 @@ def inspect_postflight(
         summary = inspect_summary(task_evidence_spec,
             spec_root=package_root if package_root is not None else repo_root,
             input_root=task_evidence_input_root,
-            runtime_root=task_evidence_runtime_root)
+            runtime_root=task_evidence_runtime_root,
+            postflight_basis={key: result[key] for key in ("base_sha", "head_sha", "plan_digest", "task_id")})
         result["task_evidence"] = summary
+        inventory = summary.get("state", {}).get("inventory")
+        if result["status"] != "PASS" and inventory and inventory["work_files"]:
+            inventory["work_decision"] = "HOLD"
         if summary["status"] != "PASS":
             result["reason_codes"] = sorted({*result["reason_codes"], "TASK_EVIDENCE_INVALID"})
             if result["status"] == "PASS":

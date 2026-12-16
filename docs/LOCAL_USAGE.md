@@ -356,7 +356,7 @@ detailed JSON in the existing approved evidence record and expand it for a
 specific mismatch, uncertainty or changed input instead of returning all
 unchanged evidence and per-turn details to the model on each handoff.
 
-The local spec is JSON with exactly the following keys. It is a selected input
+The version 1 local spec is JSON with exactly the following keys. It is a selected input
 declaration, not a command language or a new work-package namespace:
 
 | Key | Input contract |
@@ -370,6 +370,88 @@ declaration, not a command language or a new work-package namespace:
 | `gates` | Up to 32 `{id,pointer,states,proofs}` records; completed gates require named proofs. |
 | `history` | Up to 16 `{id,path,pointer,states,gate}` historical claims from state or named evidence. |
 | `runtime` | Up to 8 `{id,path,session_id,turns,cutoff}` original sources; one source per session/counter. |
+
+### Revision-bound closeout and working copies
+
+For new Harness work with generated outputs and development copies, keep the
+package in `local/work-packages/`, retained evidence in the approved
+`local/checkpoints/<checkpoint-id>/` and disposable development copies in a
+separate `local/staging/<checkpoint-id>/`. Do not move old contracts or
+receipts to make their layout fit. Keep version 1 for existing projections.
+For inventory checks use the same reader and postflight hook with local spec
+`schema_version` `"2"` and one extra `inventory` object. This is not a new
+work-package schema or verification tier. At postflight include `base_sha`,
+`head_sha` and `plan_digest` in `identities` and as top-level fields in each
+current receipt to match the actual package and observed commit. Each current
+receipt must also carry the selected `task_id` at the top level; multiple
+tasks may share a plan and commit. Keep
+`source_sha` distinct from the artifact-containing commit. No package or
+receipt is created by the reader.
+
+All inventory paths are input-root-relative, including the evidence prefix.
+Use exact case. A common prefix such as `local` may include staging siblings;
+the named evidence files and state must stay outside the working directory.
+Declare the following fields:
+
+- `inputs`, `pins`: disjoint lists of retained evidence paths for rebuild
+  inputs and fixed references, including tool/option inputs needed to reproduce
+  each result.
+- `outputs` (current) and `history` (including failed attempts), both in build
+  order: one `{path,receipt,revision,path_pointer,depends_on}` per
+  product with a distinct receipt. `revision` names the `source_sha` identity
+  for current outputs and the corresponding source identity for each earlier
+  version. Each receipt's top-level `source_sha` must match that identity;
+  `path_pointer` selects the exact output path in that receipt.
+  `depends_on` maps each input or pin path to its path pointer in the receipt,
+  e.g. `{"evidence/source.json":["input_path"]}`. A product may also depend
+  on earlier products within its own list. Use `links` from the receipt to the
+  product and each dependency for their raw hashes. Include each current
+  receipt and product together in the applicable gate's `proofs`. Every file
+  needs a role; historical results cannot prove current gates.
+- `retired_roots`: prior output locations, relative to this task's input root.
+  Only history may use them. Do not infer retirement from a date or an old SHA.
+- `work_root`, `work_pointer`, `copies`: the exact existing flat staging
+  directory `local/staging/<checkpoint-id>`, a pointer
+  into current state selecting the producer's registered work paths, and a
+  list of `{path,source}` mapping each one to an identical retained file.
+  Use empty lists for a run without copies. Each list is bounded to 64 entries.
+
+Inspect `state.inventory` at closeout. `preserve` counts retained evidence;
+`work_files` and `work_bytes` cover only named copies. `REVIEW_ONLY` means
+byte-identical copies on a complete projection, not permission to delete.
+`HOLD`, failed inspection, incomplete registration or unknown ownership means
+preserve. `NONE` means no copies in that directory. The reader checks only
+the immediate names there against registration, never searches for roots or
+opens an undeclared entry. No deletion, migration, regeneration or approval is implied.
+Record corrections in a successor spec, not by rewriting an old receipt.
+
+### Read-only historical closeout
+
+For a retained main integration with a separate digest commit, use the exact
+approved checkpoint and its independently recorded raw SHA-256:
+
+```text
+python scripts/task_evidence_summary.py --input-root . --historical-closeout local/checkpoints/<checkpoint-id>/closeout.json --closeout-sha256 <SHA256> --json
+```
+
+This standalone mode reads the pinned `evidence_sha256` map (up to 64 names)
+and its sibling `*.receipt.json` / `*.result.json` pairs. Other entries are
+counted, not opened. It checks the two `verification.postflights` records
+(`main` and `digest`) against their exact `local/work-packages/` inputs,
+single-package plan hashes, matching preflight, source and candidate commits,
+contract, interpreter and completed command IDs. The preflight source binding
+is reported separately: `UNRECORDED` proves no execution binding, and
+`WORKTREE_RAW_HASHES` requires unchanged before/after file hashes. Neither
+means exact-commit execution. Older failed attempts remain
+evidence, not successful checks. A missing link is not inferred from filenames,
+the latest SHA or the current command policy.
+
+`PASS` here means historical linkage only. It does not rerun commands,
+authenticate the supplied hash, verify current files, or grant cleanup.
+The result stays `completion=false` and `work_decision=HOLD`. It cannot
+substitute for a current postflight, and needs no staging directory.
+
+### Reader limits and result
 
 Pointers are lists of at most 8 bounded JSON object keys. Every `states` map
 has `completed`, `pending` and `unknown` lists of disjoint literal uppercase

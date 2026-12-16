@@ -116,6 +116,71 @@ def inspect(
     )
 
 
+@pytest.mark.parametrize(("verification", "substitution", "status", "decision"), [
+    ("PASS", None, "PASS", "REVIEW_ONLY"),
+    ("FAIL", None, "FAIL", "HOLD"),
+    ("PASS", "head", "BLOCKED", None),
+    ("PASS", "task", "BLOCKED", None),
+])
+def test_inventory_requires_the_actual_package_and_successful_verification(
+    tmp_path: Path, verification: str, substitution: str | None, status: str, decision: str | None,
+) -> None:
+    repo, base = init_repo(tmp_path)
+    payload = package(base)
+    package_path = write_package(repo, payload)
+    commit_file(repo, "feature.txt", "feature\n")
+    canonical = json.dumps([payload], sort_keys=True, separators=(",", ":")).encode()
+    basis = {"base_sha": base, "head_sha": git(repo, "rev-parse", "HEAD"),
+             "plan_digest": hashlib.sha256(canonical).hexdigest()}
+    source = "local/work-packages/in"
+    product, receipt = "local/checkpoints/case/out", "local/checkpoints/case/check.json"
+    copy = "local/staging/case/input"
+    target = tmp_path / "input"
+    write_text(target, source, "input")
+    write_text(target, copy, "input")
+    write_text(target, product, "result")
+    proof = dict(basis, task_id="feature-a", source_sha=base, input=source, output=product,
+                 input_hash=hashlib.sha256(b"input").hexdigest(),
+                 output_hash=hashlib.sha256(b"result").hexdigest())
+    if substitution == "task":
+        proof["task_id"] = "feature-b"
+    if substitution == "head":
+        proof["head_sha"] = base
+    write_text(target, receipt, json.dumps(proof))
+    state = dict(basis, source_sha=base, done=True, copies=[copy], files=[
+        {"path": path.removeprefix("local/"), "sha256": hashlib.sha256((target / path).read_bytes()).hexdigest()}
+        for path in (source, product, receipt)])
+    write_text(target, "state.json", json.dumps(state))
+    spec = {"schema_version": "2", "state": {"path": "state.json", "pointer": [],
+            "sha256": hashlib.sha256((target / "state.json").read_bytes()).hexdigest()},
+        "identities": [{"id": key, "pointer": [key], "expected": state[key]}
+                       for key in (*basis, "source_sha")],
+        "candidate": {"path": product, "sha256": proof["output_hash"]},
+        "evidence": {"root": "local", "pointer": ["files"]},
+        "links": [{"receipt": receipt, "target": path, "pointer": [key]}
+                  for key, path in [("input_hash", source), ("output_hash", product)]],
+        "gates": [{"id": "check", "pointer": ["done"], "proofs": [product, receipt],
+                   "states": {"completed": [True], "pending": [], "unknown": []}}],
+        "history": [], "runtime": [], "inventory": {
+            "inputs": [source], "pins": [], "history": [], "retired_roots": [],
+            "work_root": "local/staging/case", "work_pointer": ["copies"],
+            "copies": [{"path": copy, "source": source}],
+            "outputs": [{"path": product, "receipt": receipt, "revision": "source_sha",
+                         "path_pointer": ["output"],
+                         "depends_on": {source: ["input"]}}]}}
+    write_text(repo, "local/inventory.json", json.dumps(spec))
+    result = postflight.inspect_postflight([package_path], repo_root=repo, task_id="feature-a",
+        verification_status=verification, completed_command_ids=["focused_pytest"],
+        verification_interpreter_id=payload["verification_contract"]["interpreter_id"],
+        task_evidence_spec="local/inventory.json", task_evidence_input_root=target)
+    assert result["status"] == status
+    if substitution:
+        assert result["task_evidence"]["reason_codes"] == ["RECEIPT_BASIS_MISMATCH"]
+    else:
+        assert result["task_evidence"]["state"]["inventory"]["work_decision"] == decision
+        assert f"work_decision={decision}" in postflight.text_summary(result)
+
+
 def test_clean_single_commit_passes_and_matches_preflight_digest(tmp_path: Path) -> None:
     repo, base_sha = init_repo(tmp_path)
     payload = package(base_sha)
@@ -168,7 +233,9 @@ def test_opt_in_closeout_invokes_summary_and_retains_pending_target_state(tmp_pa
         verification_status="PASS", verification_interpreter_id=payload["verification_contract"]["interpreter_id"],
         completed_command_ids=["focused_pytest"], repo_root=repo,
         task_evidence_spec="local/state-spec.json", task_evidence_input_root=tmp_path / "target")
-    assert calls == [("local/state-spec.json", {"spec_root": repo, "input_root": tmp_path / "target", "runtime_root": None})]
+    assert calls == [("local/state-spec.json", {"spec_root": repo, "input_root": tmp_path / "target",
+        "runtime_root": None, "postflight_basis": {"base_sha": base_sha, "task_id": "feature-a",
+        "head_sha": git(repo, "rev-parse", "HEAD"), "plan_digest": result["plan_digest"]}})]
     assert result["status"] == ("PASS" if summary_status == "PASS" else "BLOCKED")
     assert result["task_evidence"]["state"]["completion"] is False
     assert ("TASK_EVIDENCE_INVALID" in result["reason_codes"]) == (summary_status != "PASS")

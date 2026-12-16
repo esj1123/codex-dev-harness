@@ -144,6 +144,276 @@ def test_old_pass_never_overrides_current_hold(fixture) -> None:
     assert result["superseded_claims"][0]["previous"] == "COMPLETED"
 
 
+@pytest.fixture
+def inventory(fixture):
+    root, spec = fixture
+    product = spec["candidate"]["path"]
+    receipt = "evidence/receipt.json"
+    source = "evidence/source.json"
+    pin = "evidence/pin.json"
+    old = "evidence/old/report.json"
+    old_receipt = "evidence/old/receipt.json"
+    work = "local/staging/demo/copy.json"
+    source_sha = write_json(root / source, {"input": 1})
+    pin_sha = write_json(root / pin, {"pinned": True})
+    old_sha = write_json(root / old, {"passed": True})
+    old_proof_sha = write_json(root / old_receipt, {"sha": old_sha, "source_sha": "d" * 40,
+        "path": old, "source": source_sha, "input_path": source})
+    proof_sha = write_json(root / receipt, {"sha": spec["candidate"]["sha256"],
+        "source_sha": SHA, "base_sha": SHA, "path": product, "source": source_sha, "pin": pin_sha,
+        "input_path": source, "pin_path": pin})
+    write_json(root / work, {"input": 1})
+
+    def add_files(state):
+        rows = state["current"]["evidence"]
+        rows[1]["sha256"] = proof_sha
+        rows.extend({"path": p.removeprefix("evidence/"), "sha256": sha}
+                    for p, sha in [(source, source_sha), (pin, pin_sha), (old, old_sha),
+                                   (old_receipt, old_proof_sha)])
+        state["current"]["work"] = [work]
+        state["current"]["previous"] = "d" * 40
+
+    change_state(root, spec, add_files)
+    spec["identities"][0]["id"] = "source_sha"
+    spec["identities"].append({"id": "previous", "pointer": ["previous"], "expected": "d" * 40})
+    spec["links"].extend({"receipt": receipt, "pointer": [key], "target": p}
+                         for key, p in [("source", source), ("pin", pin)])
+    spec["links"].extend({"receipt": old_receipt, "pointer": [key], "target": p}
+                         for key, p in [("sha", old), ("source", source)])
+    spec.update(schema_version="2", inventory={
+        "inputs": [source], "pins": [pin], "retired_roots": ["evidence/old"],
+        "history": [{"path": old, "receipt": old_receipt, "revision": "previous",
+                     "path_pointer": ["path"],
+                     "depends_on": {source: ["input_path"]}}],
+        "outputs": [{"path": product, "receipt": receipt, "revision": "source_sha",
+                     "path_pointer": ["path"],
+                     "depends_on": {source: ["input_path"], pin: ["pin_path"]}}],
+        "work_root": "local/staging/demo", "work_pointer": ["work"],
+        "copies": [{"path": work, "source": source}]})
+    return root, spec
+
+
+def test_current_output_preserves_history_and_only_reports_matching_work(inventory):
+    root, spec = inventory
+    result = inspect(root, spec)
+    assert result["status"] == "PASS"
+    assert result["state"]["inventory"] == {"preserve": 6, "inputs": 1, "pins": 1,
+        "history": 2, "outputs": 1, "receipts": 1, "work_files": 1,
+        "work_bytes": len(b'{"input": 1}\n'), "work_decision": "REVIEW_ONLY"}
+    assert "work_decision=REVIEW_ONLY" in summary.text_summary(result)
+    assert (root / "local/staging/demo/copy.json").read_bytes() == (root / "evidence/source.json").read_bytes()
+    change_state(root, spec, lambda d: d["current"]["gates"].update(build="HOLD"))
+    assert inspect(root, spec)["state"]["inventory"]["work_decision"] == "HOLD"
+
+
+def test_archived_second_stage_retains_its_first_stage_as_a_rebuild_input(inventory):
+    root, spec = inventory
+    previous = "evidence/old/report.json"
+    product, receipt = "evidence/old/final.json", "evidence/old/final-receipt.json"
+    sha = write_json(root / product, {"stage": 2})
+    proof = write_json(root / receipt, {"sha": sha, "source_sha": "d" * 40,
+        "path": product, "input": previous, "input_hash": hashlib.sha256((root / previous).read_bytes()).hexdigest()})
+    change_state(root, spec, lambda d: d["current"]["evidence"].extend([
+        {"path": "old/final.json", "sha256": sha}, {"path": "old/final-receipt.json", "sha256": proof}]))
+    spec["inventory"]["history"].append({"path": product, "receipt": receipt, "revision": "previous",
+        "path_pointer": ["path"], "depends_on": {previous: ["input"]}})
+    spec["links"].extend({"receipt": receipt, "pointer": [key], "target": target}
+                         for key, target in [("sha", product), ("input_hash", previous)])
+    result = inspect(root, spec)
+    assert result["status"] == "PASS" and result["state"]["inventory"]["history"] == 4
+    spec["inventory"]["history"].reverse()
+    assert inspect(root, spec)["reason_codes"] == ["OUTPUT_DEPENDENCY_INVALID"]
+
+
+@pytest.mark.parametrize(("key", "value", "reason"), [
+    ("source_sha", "c" * 40, "OUTPUT_REVISION_MISMATCH"),
+    ("path", "evidence/old/report.json", "OUTPUT_REFERENCE_MISMATCH"),
+    ("input_path", "evidence/old/source.json", "DEPENDENCY_REFERENCE_MISMATCH"),
+    ("source", "b" * 64, "EVIDENCE_MISMATCH"),
+])
+def test_rehashed_receipt_cannot_substitute_old_revision_path_or_input(inventory, key, value, reason):
+    root, spec = inventory
+    receipt = root / "evidence/receipt.json"
+    data = json.loads(receipt.read_bytes())
+    data[key] = value
+    sha = write_json(receipt, data)
+    change_state(root, spec, lambda d: d["current"]["evidence"][1].update(sha256=sha))
+    result = inspect(root, spec)
+    assert result["status"] == "FAIL" and result["reason_codes"] == [reason]
+    assert "REVIEW_ONLY" not in summary.text_summary(result)
+
+
+@pytest.mark.parametrize(("mutation", "reason"), [
+    (lambda s: s["inventory"].update(work_root="Evidence/old"), "WORK_ROOT_OVERLAP"),
+    (lambda s: s["inventory"].update(retired_roots=["EVIDENCE"]), "RETIRED_PATH_REFERENCE"),
+    (lambda s: s["inventory"].update(history=[]), "INVENTORY_INCOMPLETE"),
+    (lambda s: s["inventory"].update(copies=[]), "WORK_SET_MISMATCH"),
+    (lambda s: s["inventory"]["outputs"][0].update(depends_on={"evidence/artifact.json": ["path"]}),
+     "OUTPUT_DEPENDENCY_INVALID"),
+    (lambda s: s["inventory"]["history"][0].update(depends_on={}), "OUTPUT_DEPENDENCY_INVALID"),
+    (lambda s: s["inventory"]["outputs"][0].update(revision="previous"), "OUTPUT_REVISION_MISMATCH"),
+    (lambda s: s["inventory"]["outputs"][0].update(revision_pointer=["base_sha"]), "OUTPUT_INVALID"),
+    (lambda s: s["links"].pop(), "INVENTORY_LINK_MISMATCH"),
+    (lambda s: s["gates"][0]["proofs"].append("evidence/old/report.json"), "GATE_PROOF_NOT_CURRENT"),
+])
+def test_inventory_rejects_missing_mixed_and_retired_references(inventory, mutation, reason):
+    root, spec = inventory
+    mutation(spec)
+    result = inspect(root, spec)
+    assert result["status"] == "FAIL" and result["reason_codes"] == [reason]
+
+
+def test_changed_work_copy_is_not_a_cleanup_candidate(inventory):
+    root, spec = inventory
+    write_json(root / "local/staging/demo/copy.json", {"input": 2})
+    assert inspect(root, spec)["reason_codes"] == ["WORK_COPY_DRIFT"]
+
+
+def test_unregistered_copy_cannot_be_hidden_by_omitting_both_lists(inventory):
+    root, spec = inventory
+    change_state(root, spec, lambda d: d["current"].update(work=[]))
+    spec["inventory"]["copies"] = []
+    assert inspect(root, spec)["reason_codes"] == ["UNREGISTERED_WORK_ENTRY"]
+
+
+@pytest.mark.parametrize("field", ["state", "evidence", "candidate"])
+def test_staging_reference_rejected_before_opening_a_missing_file(inventory, field):
+    root, spec = inventory
+    missing = "local/staging/demo/missing.json"
+    if field == "evidence":
+        spec["evidence"]["root"] = "local"
+        change_state(root, spec, lambda d: d["current"]["evidence"][0].update(path="staging/demo/missing.json"))
+    else:
+        spec[field]["path"] = missing
+    assert inspect(root, spec)["reason_codes"] == ["WORK_ROOT_OVERLAP"]
+
+
+def test_closeout_must_match_observed_package_basis(inventory):
+    root, spec = inventory
+    write_json(root / "spec.json", spec)
+    result = summary.inspect_summary("spec.json", spec_root=root, input_root=root,
+                                     postflight_basis={"head_sha": "b" * 40})
+    assert result["status"] == "FAIL" and result["reason_codes"] == ["POSTFLIGHT_BASIS_MISMATCH"]
+
+
+def test_postflight_non_object_receipt_is_a_bounded_failure(inventory):
+    root, spec = inventory
+    sha = write_json(root / "evidence/receipt.json", [PRIVATE])
+    change_state(root, spec, lambda d: d["current"]["evidence"][1].update(sha256=sha))
+    spec["links"] = []
+    write_json(root / "spec.json", spec)
+    result = summary.inspect_summary("spec.json", spec_root=root, input_root=root,
+                                    postflight_basis={"task_id": "build"})
+    assert result["status"] == "FAIL" and result["reason_codes"] == ["RECEIPT_INVALID"]
+    assert PRIVATE not in summary.text_summary(result)
+
+
+@pytest.fixture
+def historical(tmp_path):
+    root = tmp_path / "history"
+    folder = root / "local/checkpoints/demo"
+    hashes, flights = {}, {}
+    close = {"candidate_sha": SHA, "base_sha": "b" * 40, "source_basis_sha": "c" * 40,
+             "verification": {"postflights": flights}, "evidence_sha256": hashes}
+
+    def canonical(obj):
+        return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+    def pair(name, source, result):
+        product, receipt = name + ".result.json", name + ".receipt.json"
+        hashes[product] = write_json(folder / product, result)
+        proof = {"source_sha": source, "source_sha_after": source, "head_unchanged": True,
+                 "source_binding": "EXACT_COMMIT", "result_file": product,
+                 "result_sha256": hashes[product], "interpreter_id": "runtime", "exit_code": 0}
+        hashes[receipt] = write_json(folder / receipt, proof)
+        return product, receipt
+
+    for role, base in (("main", close["base_sha"]), ("digest", close["source_basis_sha"])):
+        contract = {"interpreter_id": "runtime", "commands": [{"command_id": "check", "argv": ["check"]}]}
+        package = {"base_sha": base, "contract_basis_sha": base, "task_id": role,
+                   "verification_tier": "V1", "verification_contract": contract}
+        relative = f"local/work-packages/{role}.json"
+        package_sha = write_json(root / relative, package)
+        plan = canonical([package])
+        pair(role + "-before", base, {"checker_id": "work_package_conflict_check", "status": "PASS",
+             "plan_digest": plan, "package_summary": {"task_ids": [role]}})
+        result, receipt = pair(role, SHA, {"checker_id": "work_package_postflight", "status": "PASS",
+            "task_id": role, "contract_basis_sha": base, "base_sha": base, "head_sha": SHA,
+            "plan_digest": plan, "verification": {"status": "PASS", "tier": "V1",
+                "contract_hash": canonical(contract), "interpreter_id": "runtime",
+                "completed_command_ids": ["check"], "required_command_ids": ["check"]}})
+        flights[role] = {"status": "PASS", "base_sha": base, "head_sha": SHA, "plan_digest": plan,
+                         "package_path": relative, "package_sha256": package_sha, "receipt": receipt,
+                         "result": result, "completed_command_ids": ["check"], "interpreter_id": "runtime"}
+    return root, folder, close
+
+
+def test_historical_cli_verifies_separate_bases_without_claiming_current_completion(historical):
+    root, folder, close = historical
+    sha = write_json(folder / "closeout.json", close)
+    args = [sys.executable, "-B", str(Path(summary.__file__)), "--input-root", str(root),
+            "--historical-closeout", "local/checkpoints/demo/closeout.json", "--closeout-sha256", sha]
+    result = subprocess.run(args + ["--json"], capture_output=True, timeout=30)
+    assert result.returncode == 0 and not result.stderr
+    report = json.loads(result.stdout)
+    assert report["historical"]["receipt_pairs"] == 4
+    assert report["historical"]["completion"] is False and report["performed_actions"] == []
+    assert report["historical"]["bindings"]["digest"]["base_sha"] == close["source_basis_sha"]
+    assert "work_decision=HOLD" in summary.text_summary(report)
+    write_json(folder / "digest.result.json", {"status": "PASS"})
+    result = subprocess.run(args, capture_output=True, timeout=30)
+    assert result.returncode == 1 and b"HISTORICAL_EVIDENCE_CHANGED" in result.stdout
+
+
+@pytest.mark.parametrize(("field", "value", "reason"), [
+    ("package_path", "../outside.json", "HISTORICAL_PACKAGE_PATH_INVALID"),
+    ("package_sha256", "f" * 64, "HISTORICAL_PACKAGE_CHANGED"),
+    ("plan_digest", "f" * 64, "HISTORICAL_BASIS_MISMATCH"),
+    ("base_sha", "b" * 40, "HISTORICAL_BASIS_MISMATCH"),
+    ("result", "main.result.json", "HISTORICAL_BASIS_MISMATCH"),
+    ("completed_command_ids", [], "HISTORICAL_VERIFICATION_MISMATCH"),
+])
+def test_historical_cross_revision_substitutions_are_rejected(historical, field, value, reason):
+    root, folder, close = historical
+    close["verification"]["postflights"]["digest"][field] = value
+    sha = write_json(folder / "closeout.json", close)
+    report = summary.inspect_summary("local/checkpoints/demo/closeout.json", spec_root=root,
+                                    input_root=root, historical_sha256=sha)
+    assert report["status"] == "FAIL" and report["reason_codes"] == [reason]
+
+
+def test_historical_failed_attempt_and_legacy_preflight_are_not_credited_as_exact(historical):
+    root, folder, close = historical
+    hashes = close["evidence_sha256"]
+    name = "main-before.receipt.json"
+    earlier = json.loads((folder / name).read_bytes())
+    earlier.pop("source_binding")
+    hashes[name] = write_json(folder / name, earlier)
+    failed = {"checker_id": "work_package_postflight", "status": "FAIL"}
+    hashes["failed.result.json"] = write_json(folder / "failed.result.json", failed)
+    proof = dict(earlier, exit_code=1, result_file="failed.result.json", result_sha256=hashes["failed.result.json"])
+    hashes["failed.receipt.json"] = write_json(folder / "failed.receipt.json", proof)
+    sha = write_json(folder / "closeout.json", close)
+    report = summary.inspect_summary("local/checkpoints/demo/closeout.json", spec_root=root,
+                                    input_root=root, historical_sha256=sha)
+    assert report["status"] == "PASS" and report["historical"]["receipt_pairs"] == 5
+    assert report["historical"]["bindings"]["main"]["preflight_source_binding"] == "UNRECORDED"
+    earlier.update(source_binding="WORKTREE_RAW_HASHES", candidate_bytes_unchanged=True,
+                   candidate_file_sha256_before={"file": "1" * 64}, candidate_file_sha256_after={"file": "2" * 64})
+    hashes[name] = write_json(folder / name, earlier)
+    sha = write_json(folder / "closeout.json", close)
+    report = summary.inspect_summary("local/checkpoints/demo/closeout.json", spec_root=root,
+                                    input_root=root, historical_sha256=sha)
+    assert report["reason_codes"] == ["PREFLIGHT_HASH_DRIFT"]
+    earlier["candidate_file_sha256_after"] = earlier["candidate_file_sha256_before"]
+    hashes[name] = write_json(folder / name, earlier)
+    sha = write_json(folder / "closeout.json", close)
+    report = summary.inspect_summary("local/checkpoints/demo/closeout.json", spec_root=root,
+                                    input_root=root, historical_sha256=sha)
+    assert report["status"] == "PASS"
+    assert report["historical"]["bindings"]["main"]["preflight_source_binding"] == "WORKTREE_RAW_HASHES"
+
+
 def test_no_candidate_or_unbound_candidate_never_completes(fixture) -> None:
     root, spec = fixture
     spec["candidate"] = {"path": "absent.json", "sha256": None}

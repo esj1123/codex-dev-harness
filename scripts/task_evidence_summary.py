@@ -154,9 +154,131 @@ def identifier(value: Any) -> str:
     return value
 
 
-def inspect_state(spec: dict[str, Any], inputs: Inputs) -> dict[str, Any]:
+def inspect_inventory(spec: dict[str, Any], current: Any, inputs: Inputs,
+                      evidence: set[str], identities: dict[str, str],
+                      postflight_basis: dict[str, str] | None) -> dict[str, Any]:
+    inventory = spec["inventory"]
+    require(isinstance(inventory, dict) and set(inventory) == {
+        "inputs", "pins", "history", "outputs", "retired_roots", "work_root",
+        "work_pointer", "copies"}, "INVENTORY_INVALID")
+
+    def path_set(values: Any) -> set[str]:
+        require(paths.unique_string_list(values, item_limit=64) and
+                all(paths.safe_repo_path(p) for p in values) and
+                len({p.lower() for p in values}) == len(values), "INVENTORY_PATHS_INVALID")
+        return set(values)
+
+    work = inventory["work_root"]
+    retired = path_set(inventory["retired_roots"])
+    sources = path_set(inventory["inputs"])
+    pins = path_set(inventory["pins"])
+    retained = sources | pins
+    require(not sources & pins and retained <= evidence, "INVENTORY_ROLE_CONFLICT")
+    if postflight_basis is not None:
+        require(all(identities.get(k) == v for k, v in postflight_basis.items() if k != "task_id"),
+                "POSTFLIGHT_BASIS_MISMATCH")
+    outputs, history = inventory["outputs"], inventory["history"]
+    require(isinstance(outputs, list) and outputs and isinstance(history, list) and
+            len(outputs) + len(history) <= len(evidence), "OUTPUT_SET_INVALID")
+    receipts: set[str] = set()
+    products: set[str] = set()
+    required_links: set[tuple[str, str]] = set()
+    used: set[str] = set()
+    archived: set[str] = set()
+    archived_products: set[str] = set()
+    for index, row in enumerate(outputs + history):
+        historical = index >= len(outputs)
+        require(isinstance(row, dict) and set(row) == {"path", "receipt", "revision",
+                "path_pointer", "depends_on"}, "OUTPUT_INVALID")
+        product, receipt = row["path"], row["receipt"]
+        require(product in evidence and receipt in evidence and product != receipt and
+                {product, receipt}.isdisjoint(retained | products | receipts | archived),
+                "INVENTORY_ROLE_CONFLICT")
+        references = row["depends_on"]
+        require(isinstance(references, dict) and references, "OUTPUT_DEPENDENCY_INVALID")
+        dependencies = path_set(list(references))
+        require(dependencies <= retained | (archived_products if historical else products),
+                "OUTPUT_DEPENDENCY_INVALID")
+        document, _ = inputs.read(receipt, document=True)
+        require(isinstance(document, dict), "RECEIPT_INVALID")
+        if not historical:
+            require(row["revision"] == "source_sha", "OUTPUT_REVISION_MISMATCH")
+            if postflight_basis is not None:
+                require(document.get("task_id") == postflight_basis["task_id"] and
+                        all(digest(select(document, [k]), len(v)) == v
+                            for k, v in postflight_basis.items() if k != "task_id"),
+                        "RECEIPT_BASIS_MISMATCH")
+            require(not any(paths.path_is_covered(p, retired)
+                            for p in dependencies | {receipt, product}), "RETIRED_PATH_REFERENCE")
+            require(any({receipt, product} <= set(gate["proofs"]) for gate in spec["gates"]),
+                    "OUTPUT_PROOF_MISSING")
+        revision = identities.get(row["revision"])
+        require(revision is not None and
+                digest(select(document, ["source_sha"]), len(revision)) == revision,
+                "OUTPUT_REVISION_MISMATCH")
+        require(select(document, row["path_pointer"]) == product, "OUTPUT_REFERENCE_MISMATCH")
+        require(all(select(document, pointer) == path for path, pointer in references.items()),
+                "DEPENDENCY_REFERENCE_MISMATCH")
+        required_links.update((receipt, target) for target in dependencies | {product})
+        used.update(dependencies)
+        if historical:
+            archived.update((product, receipt))
+            archived_products.add(product)
+        else:
+            products.add(product)
+            receipts.add(receipt)
+    require(all(item["path"] == spec["state"]["path"] or item["path"] in archived
+                for item in spec["history"]), "HISTORY_ROLE_INVALID")
+    require(spec["candidate"]["path"] in products, "CANDIDATE_NOT_CURRENT")
+    require(retained | products | receipts | archived == evidence and retained <= used,
+            "INVENTORY_INCOMPLETE")
+    require(all(set(gate["proofs"]) <= products | receipts for gate in spec["gates"]),
+            "GATE_PROOF_NOT_CURRENT")
+    require(required_links == {(link["receipt"], link["target"]) for link in spec["links"]},
+            "INVENTORY_LINK_MISMATCH")
+
+    registered = path_set(select(current, inventory["work_pointer"]))
+    copies = inventory["copies"]
+    require(isinstance(copies, list) and len(copies) == len(registered), "WORK_SET_MISMATCH")
+    require(work.startswith("local/staging/") and len(PurePosixPath(work).parts) == 3
+            and not paths.path_is_covered(work, retired), "WORK_PATH_INVALID")
+    directory = paths._physical_package_root(inputs.root / work)
+    snapshot = paths._stat_snapshot(directory.lstat())
+    with os.scandir(directory) as entries:
+        observed = set()
+        for entry in entries:
+            name = work + "/" + entry.name
+            require(name in registered, "UNREGISTERED_WORK_ENTRY")
+            observed.add(name)
+    require(registered == observed, "WORK_SET_MISMATCH")
+    size = 0
+    for copy in copies:
+        require(isinstance(copy, dict) and set(copy) == {"path", "source"} and
+                copy["path"] in registered and copy["source"] in evidence, "WORK_SET_MISMATCH")
+        relative = copy["path"]
+        registered.remove(relative)
+        require(not paths.path_is_covered(relative, retired), "WORK_PATH_INVALID")
+        before = inputs.bytes_read
+        _, actual = inputs.read(relative)
+        size += inputs.bytes_read - before
+        require(actual == inputs.read(copy["source"])[1], "WORK_COPY_DRIFT")
+    require(snapshot == paths._stat_snapshot(paths._physical_package_root(directory).lstat()),
+            "WORK_ROOT_DRIFT")
+    return {"preserve": len(evidence), "inputs": len(sources), "pins": len(pins),
+            "history": len(archived), "outputs": len(products), "receipts": len(receipts),
+            "work_files": len(copies), "work_bytes": size}
+
+
+def inspect_state(spec: dict[str, Any], inputs: Inputs,
+                  postflight_basis: dict[str, str] | None = None) -> dict[str, Any]:
     declaration = spec["state"]
     require(set(declaration) == {"path", "sha256", "pointer"}, "STATE_INPUT_INVALID")
+    work = None
+    if "inventory" in spec:
+        work = spec["inventory"]["work_root"]
+        protected = [declaration["path"], spec["candidate"]["path"]]
+        require(paths.safe_repo_path(work) and all(paths.safe_repo_path(p) for p in protected)
+                and not paths.path_sets_overlap([work], protected), "WORK_ROOT_OVERLAP")
     document, state_sha = inputs.read(declaration["path"], document=True)
     require(state_sha == digest(declaration["sha256"]), "STATE_SHA_MISMATCH")
     current = select(document, declaration["pointer"])
@@ -173,6 +295,8 @@ def inspect_state(spec: dict[str, Any], inputs: Inputs) -> dict[str, Any]:
         relative = row["path"]
         require(paths.safe_repo_path(relative), "INPUT_PATH_INVALID")
         joined = prefix + "/" + relative
+        if work is not None:
+            require(not paths.paths_overlap(work, joined), "WORK_ROOT_OVERLAP")
         require(joined.lower() not in hashes, "EVIDENCE_DUPLICATE")
         _, actual = inputs.read(joined)
         hashes[joined.lower()] = actual
@@ -259,7 +383,7 @@ def inspect_state(spec: dict[str, Any], inputs: Inputs) -> dict[str, Any]:
         next_action = "TARGET_OWNER_RESOLVE_UNKNOWN_GATES"
     else:
         next_action = "TARGET_OWNER_REVIEW_COMPLETION"
-    return {"input_sha256": state_sha, "identities": identities,
+    result = {"input_sha256": state_sha, "identities": identities,
             "evidence_consistency": "FAIL" if issues else "PASS",
             "evidence_count": len(hashes), "link_count": len(links), "mismatches": issues,
             "gates": gates, "counts": counts, "superseded_claims": conflicts,
@@ -267,6 +391,14 @@ def inspect_state(spec: dict[str, Any], inputs: Inputs) -> dict[str, Any]:
             "completion": bool(not issues and binding == "BOUND" and
                                counts["completed"] == len(gates)),
             "next_action": next_action}
+    if "inventory" in spec:
+        inventory = inspect_inventory(spec, current, inputs,
+                                      {prefix + "/" + row["path"] for row in rows},
+                                      identities, postflight_basis)
+        inventory["work_decision"] = ("NONE" if not inventory["work_files"] else
+                                      "REVIEW_ONLY" if result["completion"] else "HOLD")
+        result["inventory"] = inventory
+    return result
 
 
 def timestamp(value: Any) -> datetime:
@@ -477,20 +609,134 @@ def inspect_runtime(root: Path, source: dict[str, Any]) -> dict[str, Any]:
             "groups": sorted(groups.values(), key=lambda g: (g["turn_id"], g["model"], g["effort"]))}
 
 
+def historical_closeout(inputs: Inputs, relative: str, expected: str) -> dict[str, Any]:
+    require(paths.safe_repo_path(relative) and PurePosixPath(relative).match("local/checkpoints/*/closeout.json")
+            and len(PurePosixPath(relative).parts) == 4, "CLOSEOUT_PATH_INVALID")
+    close, actual = inputs.read(relative, document=True)
+    require(actual == digest(expected), "CLOSEOUT_SHA_MISMATCH")
+    folder = str(PurePosixPath(relative).parent)
+    hashes = close["evidence_sha256"]
+    require(isinstance(hashes, dict) and 0 < len(hashes) <= 64 and
+            len({name.lower() for name in hashes}) == len(hashes), "EVIDENCE_SET_INVALID")
+    for name, sha in hashes.items():
+        require(paths.safe_repo_path(name) and "/" not in name, "EVIDENCE_PATH_INVALID")
+        digest(sha)
+
+    def read_named(name: str) -> dict[str, Any]:
+        require(name in hashes, "HISTORICAL_EVIDENCE_UNLISTED")
+        data, sha = inputs.read(folder + "/" + name, document=True)
+        require(sha == digest(hashes[name]), "HISTORICAL_EVIDENCE_CHANGED")
+        require(isinstance(data, dict), "HISTORICAL_RECORD_INVALID")
+        return data
+
+    pairs = {}
+    for name in hashes:
+        if not name.endswith(".receipt.json"):
+            continue
+        receipt = read_named(name)
+        result_name = name.removesuffix(".receipt.json") + ".result.json"
+        require(receipt["result_file"] == result_name, "RESULT_REFERENCE_MISMATCH")
+        result = read_named(result_name)
+        require(digest(receipt["result_sha256"]) == digest(hashes[result_name]),
+                "RESULT_SHA_MISMATCH")
+        require(digest(receipt["source_sha"], 40) == digest(receipt["source_sha_after"], 40)
+                and receipt["head_unchanged"] is True, "RECEIPT_SOURCE_DRIFT")
+        pairs[name] = (receipt, result)
+    require(len(pairs) == sum(n.endswith(".result.json") for n in hashes), "RESULT_WITHOUT_RECEIPT")
+
+    head = digest(close["candidate_sha"], 40)
+    bases = {"main": digest(close["base_sha"], 40), "digest": digest(close["source_basis_sha"], 40)}
+    flights = close["verification"]["postflights"]
+    require(isinstance(flights, dict) and set(flights) == set(bases), "POSTFLIGHT_SET_INVALID")
+    used = set()
+    bindings = {}
+    for role, base in bases.items():
+        row = flights[role]
+        package_path = row["package_path"]
+        require(paths.safe_repo_path(package_path) and package_path.startswith("local/work-packages/")
+                and package_path.endswith(".json") and len(PurePosixPath(package_path).parts) == 3,
+                "HISTORICAL_PACKAGE_PATH_INVALID")
+        package, sha = inputs.read(package_path, document=True, limit=paths.MAX_INPUT_BYTES)
+        require(sha == digest(row["package_sha256"]), "HISTORICAL_PACKAGE_CHANGED")
+        plan = paths.plan_digest([package])
+        receipt_name = row["receipt"]
+        require(receipt_name in pairs and receipt_name not in used, "POSTFLIGHT_RECEIPT_INVALID")
+        used.add(receipt_name)
+        receipt, result = pairs[receipt_name]
+        require(result["checker_id"] == "work_package_postflight" and
+                row["result"] == receipt["result_file"] and receipt["exit_code"] == 0 and
+                receipt["source_binding"] == "EXACT_COMMIT" and
+                digest(receipt["source_sha"], 40) == digest(row["head_sha"], 40)
+                == digest(result["head_sha"], 40) == head and
+                all(digest(obj[key], 40) == base for obj, key in (
+                    (package, "base_sha"), (package, "contract_basis_sha"), (row, "base_sha"),
+                    (result, "base_sha"), (result, "contract_basis_sha"))) and
+                digest(row["plan_digest"]) == digest(result["plan_digest"]) == plan and
+                result["task_id"] == package["task_id"], "HISTORICAL_BASIS_MISMATCH")
+        contract = package["verification_contract"]
+        verified = result["verification"]
+        require(not paths.verification_contract_issues(contract), "HISTORICAL_CONTRACT_INVALID")
+        commands = sorted(cmd["command_id"] for cmd in contract["commands"])
+        require(row["status"] == result["status"] == verified["status"] == "PASS" and
+                verified["tier"] == package["verification_tier"] and
+                digest(verified["contract_hash"]) == paths.verification_contract_hash(contract) and
+                verified["interpreter_id"] == contract["interpreter_id"] == row["interpreter_id"]
+                == receipt["interpreter_id"] and
+                all(isinstance(ids, list) and sorted(ids) == commands for ids in (
+                    row["completed_command_ids"], verified["completed_command_ids"],
+                    verified["required_command_ids"])), "HISTORICAL_VERIFICATION_MISMATCH")
+        matches = [proof for proof, pre in pairs.values()
+                   if pre.get("checker_id") == "work_package_conflict_check"
+                   and pre.get("status") == "PASS" and proof["exit_code"] == 0
+                   and digest(pre["plan_digest"]) == plan and digest(proof["source_sha"], 40) == base
+                   and pre["package_summary"]["task_ids"] == [package["task_id"]]]
+        require(len(matches) == 1, "PREFLIGHT_LINK_NOT_UNIQUE")
+        proof = matches[0]
+        binding = proof.get("source_binding", "UNRECORDED")
+        if binding == "WORKTREE_RAW_HASHES":
+            before = proof["candidate_file_sha256_before"]
+            require(isinstance(before, dict) and before and proof["candidate_bytes_unchanged"] is True
+                    and before == proof["candidate_file_sha256_after"]
+                    and all(digest(value) for value in before.values()), "PREFLIGHT_HASH_DRIFT")
+        else:
+            require("source_binding" not in proof or binding == "EXACT_COMMIT",
+                    "PREFLIGHT_BINDING_INVALID")
+        bindings[role] = {"base_sha": base, "plan_digest": plan, "package_sha256": sha,
+                          "preflight_source_binding": binding}
+    for name, (proof, obj) in pairs.items():
+        if obj.get("checker_id") == "work_package_postflight" and name not in used:
+            require(obj.get("status") in ("FAIL", "BLOCKED", "ENVIRONMENT BLOCKED")
+                    and type(proof["exit_code"]) is int and proof["exit_code"] != 0,
+                    "POSTFLIGHT_SET_INVALID")
+    return {"closeout_sha256": actual, "head_sha": head, "bindings": bindings,
+            "receipt_pairs": len(pairs), "other_entries_not_read": len(hashes) - 2 * len(pairs),
+            "completion": False, "work_decision": "HOLD"}
+
+
 def inspect_summary(spec_path: str, *, spec_root: Path, input_root: Path,
-                    runtime_root: Path | None = None) -> dict[str, Any]:
+                    runtime_root: Path | None = None, historical_sha256: str | None = None,
+                    postflight_basis: dict[str, str] | None = None) -> dict[str, Any]:
     result: dict[str, Any] = {"schema_version": "1", "checker_id": "task_evidence_summary",
         "status": "FAIL", "authorization_status": "NOT_AUTHENTICATED",
         "reason_codes": [], "performed_actions": [], "savings": "NOT_MEASURED"}
     try:
+        if historical_sha256 is not None:
+            require(runtime_root is None and postflight_basis is None, "HISTORICAL_CONTEXT_INVALID")
+            inputs = Inputs(input_root)
+            result["historical"] = historical_closeout(inputs, spec_path, historical_sha256)
+            result.update(status="PASS", input_bytes_read=inputs.bytes_read)
+            return result
         config_inputs = Inputs(spec_root)
         spec, spec_sha = config_inputs.read(spec_path, document=True, limit=MAX_SPEC)
-        require(isinstance(spec, dict) and set(spec) == {"schema_version", "state", "identities",
-                "candidate", "evidence", "links", "gates", "history", "runtime"} and
-                spec["schema_version"] == "1", "SPEC_INVALID")
+        require(isinstance(spec, dict) and spec.get("schema_version") in ("1", "2"), "SPEC_INVALID")
+        keys = {"schema_version", "state", "identities", "candidate", "evidence",
+                "links", "gates", "history", "runtime"}
+        if spec["schema_version"] == "2":
+            keys.add("inventory")
+        require(set(spec) == keys, "SPEC_INVALID")
         inputs = Inputs(input_root)
         result["spec_sha256"] = spec_sha
-        result["state"] = inspect_state(spec, inputs)
+        result["state"] = inspect_state(spec, inputs, postflight_basis)
         sources = spec["runtime"]
         require(isinstance(sources, list) and len(sources) <= 8, "RUNTIME_SET_INVALID")
         require(not sources or runtime_root is not None, "RUNTIME_ROOT_REQUIRED")
@@ -526,6 +772,10 @@ def output_bytes(result: dict[str, Any]) -> bytes:
 def text_summary(result: dict[str, Any]) -> str:
     """Project bounded decision fields from the same fail-closed JSON envelope."""
     emitted = json.loads(output_bytes(result))
+    if "historical" in emitted:
+        history = emitted["historical"]
+        return (f"status={emitted['status']} scope=HISTORICAL_LINKS completion=False "
+                f"receipt_pairs={history['receipt_pairs']} work_decision=HOLD")
     state = emitted.get("state", {})
     counts = state.get("counts", {})
     fields = [f"status={emitted['status']}",
@@ -540,19 +790,27 @@ def text_summary(result: dict[str, Any]) -> str:
         fields.append(f"{name}=" + (",".join(keys[:MAX_TEXT_GATE_IDS]) or "NONE"))
         fields.append(f"{name}_omitted={max(0, len(keys) - MAX_TEXT_GATE_IDS)}")
     fields.append("reasons=" + (",".join(emitted.get("reason_codes", [])) or "NONE"))
+    if "inventory" in state:
+        fields.extend(f"{key}={value}" for key, value in state["inventory"].items())
     return " ".join(fields)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--spec", required=True, help="Exact spec-root-relative JSON")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--spec", help="Exact spec-root-relative JSON")
+    mode.add_argument("--historical-closeout", help="Exact input-root-relative closeout JSON")
+    parser.add_argument("--closeout-sha256")
     parser.add_argument("--spec-root", default=".")
     parser.add_argument("--input-root", required=True)
     parser.add_argument("--runtime-root")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
-    result = inspect_summary(args.spec, spec_root=Path(args.spec_root),
-        input_root=Path(args.input_root), runtime_root=Path(args.runtime_root) if args.runtime_root else None)
+    if (args.historical_closeout is None) != (args.closeout_sha256 is None):
+        parser.error("--historical-closeout and --closeout-sha256 must be supplied together")
+    result = inspect_summary(args.historical_closeout or args.spec, spec_root=Path(args.spec_root),
+        input_root=Path(args.input_root), runtime_root=Path(args.runtime_root) if args.runtime_root else None,
+        historical_sha256=args.closeout_sha256)
     payload = output_bytes(result)
     emitted = json.loads(payload)
     if args.json:
