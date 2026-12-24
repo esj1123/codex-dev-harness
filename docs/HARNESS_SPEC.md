@@ -17,10 +17,8 @@ The harness provides:
 5. focused, `LOCAL_INTEGRATION (V2)`, impact-extra, and manual
    `HOSTED_EXACT_SHA (V3)` verification as defined only in
    `docs/VERIFICATION.md`;
-6. safe JSON evidence and checkout-independent integrity checks;
-7. advisory approved-corpus retrieval;
-8. repeated Agent Quality trial validation and aggregation; and
-9. bounded closeout and handoff.
+6. safe JSON evidence and checkout-independent integrity checks; and
+7. bounded closeout and handoff.
 
 ## Operating Invariants
 

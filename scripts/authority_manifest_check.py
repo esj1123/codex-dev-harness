@@ -52,8 +52,6 @@ ALLOWED_CURRENT_STATES = {
     "PRE_LARGE_INTEGRATION_SELF_PILOT",
     "READY_FOR_GREENFIELD_INITIALIZATION",
     "READY_FOR_PARALLEL_APPLICATION_DEVELOPMENT",
-    "AGENT_QUALITY_BASELINE_NOT_ESTABLISHED",
-    "READY_FOR_PROFILE_CALIBRATION",
     "CORE_HARNESS_READY",
 }
 EXPECTED_DEFAULT_READ_ORDER = [
@@ -76,28 +74,20 @@ EXPECTED_INTEGRATION_ONLY_EXACT = {
     "docs/AI_HANDOFF.md",
     "docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md",
     "docs/VERIFICATION_IMPACT_MAP.json",
-    "scripts/agent_quality.py",
     "scripts/quality_gate.py",
-    "docs/APPROVED_CORPUS_SOURCE_SET.v2.json",
 }
 EXPECTED_INTEGRATION_ONLY_PREFIXES = {
     "artifacts/",
     ".github/workflows/",
     "scripts/gates/",
     "evals/golden/",
-    "evals/agentic/",
-    "scripts/agent_quality_lib/",
 }
 EXPECTED_OPERATIONAL_INPUTS = [
-    "docs/APPROVED_CORPUS_SOURCE_SET.v2.json",
     "docs/DOWNSTREAM_PRODUCT_INTEGRATION_BOUNDARY_REVIEW.md",
     "docs/JSON_EVIDENCE_POLICY.md",
     "docs/VERIFICATION_IMPACT_MAP.json",
-    "evals/agentic/agent-role-profiles.json",
-    "evals/agentic/suites/agentic-regression-v2.json",
 ]
 EXPECTED_NAMESPACE_AUTHORITY = {
-    "agent_run_evidence_schema": "docs/AGENT_QUALITY_STABILITY_POLICY.md",
     "release_provenance_schema": "docs/SBOM_PROVENANCE_PLAN.md",
     "verification_tier": "docs/VERIFICATION.md",
     "work_package_schema": "docs/CHANGE_CONTROL.md",

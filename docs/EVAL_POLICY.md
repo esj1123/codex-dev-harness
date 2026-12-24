@@ -19,8 +19,6 @@ console command.
 
 ## Current State
 
-Eval planning is present in `docs/OPTIONAL_EVAL_HARNESS_PLAN.md`.
-
 A minimal local-only eval harness is documented in
 `docs/MINIMAL_EVAL_HARNESS_DESIGN.md` and implemented as a standalone local
 runner.
@@ -44,22 +42,6 @@ determinism, approval boundaries, NOT RUN honesty, PLC/device safety, forbidden
 C# artifacts, forbidden live config, forbidden secret patterns, prompt contract
 completeness, release manifest shape, checksum shape, SBOM shape, and
 provenance shape.
-
-Agent quality stability is a separate manual evaluation class governed by
-`docs/AGENT_QUALITY_STABILITY_POLICY.md`. Its schemas and suite manifests live
-under `evals/agentic/`. Agent trials are executed only in explicitly approved
-isolated local repositories; they are not discovered by `scripts/run_eval.py`
-and are not executed by `scripts/quality_gate.py` or Local Verify.
-
-The agent-quality command validates safe trial summaries, aggregates repeated
-trials, compares a candidate with an approved aggregate baseline, and validates
-failure lifecycle transitions. It does not call a model, capture prompts or
-outputs, create worktrees, run trial commands, or authenticate approval.
-The tracked agentic suite fixes exact verification argument arrays, a safe
-interpreter identity, and required invariant IDs. Run envelopes contain only
-the verification-contract hash and completed command IDs; they do not retain
-raw command logs. Historical suite manifests remain read-only compatible, but
-baseline creation always uses the current tracked suite.
 
 ## Integration Decision
 
@@ -92,8 +74,6 @@ The current approved state is:
 - automatic-trigger or additional CI eval integration is not approved.
 - release-blocking eval semantics are not approved.
 - no LLM judge or external service is approved.
-- agent-quality trial execution and baseline generation remain explicit,
-  owner-approved local operations.
 
 ## Eval Principles
 
@@ -145,7 +125,6 @@ Separate explicit owner approval is required before:
   console-only Local Verify command
 - making evals release-blocking
 - changing the Stage 3 standalone integration decision
-- writing or replacing `artifacts/agent-quality-baseline.json`
 
 ## Eval Output
 

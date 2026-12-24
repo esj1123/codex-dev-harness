@@ -262,7 +262,7 @@ def test_integration_lane_can_claim_central_paths() -> None:
     payload["write_set"] = [
         "STATUS.md",
         "docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md",
-        "artifacts/corpus-digest.json",
+        "artifacts/release-manifest.json",
     ]
 
     result = checker.inspect_payloads([payload])

@@ -87,9 +87,7 @@ without storing raw content:
 - `side_effect_class` should identify the allowed action class without
   broadening approval.
 
-Approved-corpus planning is documented in
-`docs/APPROVED_CORPUS_RAG_PLAN.md`. Model and prompt change planning is
-documented in `docs/MODEL_CHANGE_POLICY.md`.
+Model and prompt change planning is documented in `docs/MODEL_CHANGE_POLICY.md`.
 
 These references do not approve retrieval tooling, indexing, prompt capture,
 model output capture, external service calls, model observability tooling, or

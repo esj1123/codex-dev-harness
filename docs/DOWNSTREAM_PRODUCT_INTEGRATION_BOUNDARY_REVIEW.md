@@ -17,7 +17,6 @@ account, endpoint, device, or live target is selected by this task.
 Phase 11A is limited to:
 
 - `docs/DOWNSTREAM_PRODUCT_INTEGRATION_BOUNDARY_REVIEW.md`
-- `tests/test_downstream_product_integration_boundary.py`
 
 `STATUS.md`, `ACCEPTANCE_TRACE.md`,
 `docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md`, `.github/workflows`, scripts,
@@ -35,10 +34,7 @@ This review depends on:
 - `docs/SAFETY_POLICY.md`
 - `docs/AI_HANDOFF.md`
 - `docs/LOCAL_DOWNSTREAM_ADOPTION_PLAN.md`
-- `docs/LOCAL_DOWNSTREAM_ADOPTION_RUN_v0.1.0.md`
-- `docs/DOWNSTREAM_READINESS_PROMPT_USE_VALIDATION.md`
 - `docs/DOWNSTREAM_READINESS_REVIEW_CHECKLIST.md`
-- `docs/RELEASE_EVIDENCE_REFRESH_DECISION.md`
 
 The stable Phase 10 checkpoint is commit
 `6aabb2a681528b1a2c6e02f2ecadb56b025bf66e`. Its clean Local Verify is run
@@ -58,9 +54,8 @@ Phase 11A does not authorize downstream access or integration. It records the
 minimum contract that a later task must satisfy before any downstream action is
 considered.
 
-The presence of templates, profiles, render tooling, adoption records, Local
-RAG, MCP boundary documents, Hermes boundary documents, release evidence, or a
-clean harness checkpoint does not grant authority over another repository.
+The presence of templates, profiles, render tooling, adoption records, release
+evidence, or a clean harness checkpoint does not grant authority over another repository.
 
 ## Authority Model
 
@@ -190,11 +185,9 @@ or live side effect are not silent success.
 
 Phase 11A verification must include at least:
 
-- `python -m pytest tests/test_downstream_product_integration_boundary.py`
 - `python -m pytest tests`
 - `python scripts/quality_gate.py`
 - `python scripts/generate_checksums.py --verify`
-- `python scripts/generate_corpus_digest.py --check --json`
 - `git diff --check`
 - `git ls-files --others --exclude-standard`
 
@@ -217,9 +210,9 @@ Phase 11A does not:
 - execute downstream tests, builds, hooks, packages, or applications;
 - read or persist private downstream data;
 - create a receipt, trace, audit log, artifact, report, or release archive;
-- regenerate the corpus digest, release evidence, or eval report;
+- regenerate release evidence or an eval report;
 - change scripts, schemas, gates, workflows, templates, profiles, or examples;
-- execute MCP or Hermes, add AgentOps or memory behavior, or call an external
+- execute MCP tools, add AgentOps or memory behavior, or call an external
   service;
 - stage, commit, push, open a pull request, tag, release, publish, deploy, or
   perform a live action in a downstream repository.

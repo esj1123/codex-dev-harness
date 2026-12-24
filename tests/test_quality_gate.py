@@ -35,9 +35,7 @@ POST_V0_1_GOVERNANCE_DOCS = {
     "docs/RELEASE_MANIFEST_POLICY.md",
     "docs/SBOM_PROVENANCE_PLAN.md",
     "docs/PYTHON_RUNTIME_POLICY.md",
-    "docs/APPROVED_CORPUS_RAG_PLAN.md",
     "docs/MODEL_CHANGE_POLICY.md",
-    "docs/OPTIONAL_CI_ACTUALIZATION_DECISION.md",
     "docs/MINIMAL_EVAL_HARNESS_DESIGN.md",
     "docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md",
 }
@@ -139,9 +137,6 @@ def minimal_repo(root: Path) -> None:
     )
     write_golden_render_fixture(root)
     write_checksum_fixture(root)
-    for relative in json_evidence_gate.AGENT_QUALITY_SCHEMA_PATHS:
-        source = Path(relative)
-        write(root / relative, source.read_text(encoding="utf-8"))
 
 
 def write_checksum_fixture(root: Path) -> None:
@@ -230,8 +225,6 @@ def test_docs_gate_requires_current_post_v0_1_governance_docs() -> None:
     assert POST_V0_1_GOVERNANCE_DOCS <= required_docs
     assert docs_gate.MANIFEST_PATH in required_docs
     assert set(docs_gate.BASELINE_REQUIRED_DOCS) == required_docs - {docs_gate.MANIFEST_PATH}
-    assert len(docs_gate.BASELINE_REQUIRED_DOCS) == 81
-    assert len(docs_gate.REQUIRED_DOCS) == 82
     assert len(docs_gate.REQUIRED_DOCS) == len(required_docs)
 
 
@@ -259,7 +252,6 @@ def test_v2_policy_separates_core_from_impact_required_extras() -> None:
     verification = Path("docs/VERIFICATION.md").read_text(encoding="utf-8")
     ci_policy = Path("docs/CI_POLICY.md").read_text(encoding="utf-8")
     architecture = Path("docs/ARCHITECTURE.md").read_text(encoding="utf-8")
-    optional = Path("docs/OPTIONAL_GITHUB_ACTIONS.md").read_text(encoding="utf-8")
     impact_map = json.loads(
         Path("docs/VERIFICATION_IMPACT_MAP.json").read_text(encoding="utf-8")
     )
@@ -269,12 +261,7 @@ def test_v2_policy_separates_core_from_impact_required_extras() -> None:
     assert "impact-required extras" in verification
     assert "official Core integration scope" in architecture
     assert "Full pytest as an impact-required extended regression" in architecture
-    assert "canonical installed Hosted verifier" in optional
-    assert "release-evidence export workflow, not a Hosted verifier" in optional
-    assert (
-        'python -m pytest tests -m "not optional_local_rag" --durations=50 -rs'
-        in optional
-    )
+    assert "python -m pytest tests --durations=50 -rs" in verification
     assert "## Verification Tiers" not in ci_policy
     assert "sole normative authority" in ci_policy
     assert impact_map["tier_command_ids"]["V2"][-3:] == [
@@ -284,7 +271,6 @@ def test_v2_policy_separates_core_from_impact_required_extras() -> None:
     ]
     for command_id in [
         "checksum_verify",
-        "corpus_digest_check",
         "render_dry_runs",
     ]:
         assert command_id in impact_map["command_ids"]
@@ -306,28 +292,10 @@ def test_readme_describes_installed_manual_local_verify_workflow() -> None:
     assert "next planned CI step is a read-only verification hygiene path" not in text
 
 
-def test_ci_docs_quarantine_legacy_templates_and_define_read_only_scope() -> None:
+def test_ci_docs_define_read_only_scope() -> None:
     ci_policy = Path("docs/CI_POLICY.md").read_text(encoding="utf-8")
-    optional = Path("docs/OPTIONAL_GITHUB_ACTIONS.md").read_text(encoding="utf-8")
     verification = Path("docs/VERIFICATION.md").read_text(encoding="utf-8")
     usage = Path("docs/LOCAL_USAGE.md").read_text(encoding="utf-8")
-    templates = [
-        Path("templates/ci/github-actions-local-verify.yml.template"),
-        Path("templates/ci/github-actions-release-verify.yml.template"),
-    ]
-
-    assert "HISTORICAL TEMPLATE QUARANTINE - DO NOT COPY OR INSTALL" in optional
-    assert "must not be copied or installed" in optional
-    assert "requirements-dev.lock" in optional
-    assert "six approved files for one day" in optional
-    for path in templates:
-        lines = path.read_text(encoding="utf-8").splitlines()
-        assert lines[:3] == [
-            "# HISTORICAL TEMPLATE - DO NOT COPY OR INSTALL.",
-            "# Non-authoritative; current canonical workflow is .github/workflows/local-verify.yml.",
-            "# Preserved only for historical evidence.",
-        ]
-
     for text in [ci_policy, verification, usage]:
         normalized = " ".join(text.split())
         assert "zero-write" in normalized or "zero-filesystem-write" in normalized
@@ -421,10 +389,6 @@ def test_operational_docs_match_current_core_and_release_state() -> None:
         "External control-plane packages": "`HARDENED / EXTERNAL CONTROL-PLANE ROOT VALIDATED`",
         "Read-only environment diagnostic": "`IMPLEMENTED / EXACT-SHA LOCALLY VERIFIED / LOCALLY ADOPTED`",
         "Downstream target closeout": "`STOCK / RSID / LAUNCHPAD LOCAL CHECKPOINTS COMPLETE`",
-        "Agent Quality/provider": "`STRUCTURAL V2 PASS / FROZEN / NOT_ADOPTED`",
-        "Role calibration v7": "`NOT RUN`",
-        "Hermes/MCP": "`HELD`",
-        "Local RAG": "`ADVISORY / FROZEN`",
     }
     for surface, state in expected_capability_states.items():
         assert f"| {surface} | {state} |" in capability_section
@@ -555,12 +519,9 @@ def test_current_authority_is_manifest_driven() -> None:
         "docs/AI_HANDOFF.md"
     ]
     assert manifest["operational_inputs"] == [
-        "docs/APPROVED_CORPUS_SOURCE_SET.v2.json",
         "docs/DOWNSTREAM_PRODUCT_INTEGRATION_BOUNDARY_REVIEW.md",
         "docs/JSON_EVIDENCE_POLICY.md",
         "docs/VERIFICATION_IMPACT_MAP.json",
-        "evals/agentic/agent-role-profiles.json",
-        "evals/agentic/suites/agentic-regression-v2.json",
     ]
     assert (
         manifest["unlisted_document_policy"]
@@ -613,7 +574,6 @@ def test_top_level_architecture_and_capability_docs_are_current_and_compact() ->
 
     assert "GitHub Actions workflow is still NOT INSTALLED" not in architecture
     assert "no `.github/workflows` file is installed" not in architecture
-    assert "Agent Quality Plane" in architecture
     assert "work-package" in spec
     assert len(roadmap.splitlines()) <= 200
     assert "## Capability Registry" in roadmap
@@ -644,7 +604,6 @@ def test_protocol_namespace_ownership_is_unambiguous_in_current_policy() -> None
         Path("docs/AUTHORITY_MANIFEST.json").read_text(encoding="utf-8")
     )
     expected = {
-        "agent_run_evidence_schema": "docs/AGENT_QUALITY_STABILITY_POLICY.md",
         "release_provenance_schema": "docs/SBOM_PROVENANCE_PLAN.md",
         "verification_tier": "docs/VERIFICATION.md",
         "work_package_schema": "docs/CHANGE_CONTROL.md",
@@ -719,8 +678,7 @@ def test_local_verify_runs_console_eval_with_narrow_boundary() -> None:
     verify_job = text.split("  verify:\n", 1)[1]
     verify_python = r".\.venv\Scripts\python.exe"
     tests_command = (
-        f'run: {verify_python} -m pytest tests -m "not optional_local_rag" '
-        '--durations=50 -rs'
+        f"run: {verify_python} -m pytest tests --durations=50 -rs"
     )
     eval_command = f"run: {verify_python} scripts/run_eval.py"
     quality_gate_command = f"run: {verify_python} scripts/quality_gate.py"
@@ -856,17 +814,8 @@ def test_local_wrapper_runs_console_eval_and_release_refreshes_present_report() 
     assert release.count("scripts/generate_checksums.py") == 2
 
 
-def test_local_wrapper_defaults_to_full_and_routine_excludes_only_exact_held_files() -> None:
+def test_local_wrapper_defaults_to_full_and_excludes_no_tests() -> None:
     local = Path("scripts/run_local_verify.ps1").read_text(encoding="utf-8")
-    held_block = local.split("$RoutineHeldTestFiles = @(", 1)[1].split("\n)", 1)[0]
-    expected_held = {
-        "tests/test_local_rag_retriever.py",
-    }
-    declared_held = {
-        line.strip().strip('\",')
-        for line in held_block.splitlines()
-        if line.strip().startswith('\"tests/')
-    }
 
     assert '[ValidateSet("Full", "Routine", "Core")]' in local
     assert '[string]$Lane = "Full"' in local
@@ -874,11 +823,7 @@ def test_local_wrapper_defaults_to_full_and_routine_excludes_only_exact_held_fil
     assert '$PSBoundParameters.ContainsKey("PytestBaseTempRoot")' in local
     assert '"-p", "no:cacheprovider"' in local
     assert '@("--basetemp", $PytestBaseTempPath)' in local
-    assert declared_held == expected_held
-    assert "*" not in held_block
-    assert '$Lane -eq "Routine"' in local
-    assert '$PytestArgs += @("--ignore", $heldTestFile)' in local
-    assert "Test-Path -LiteralPath $heldTestPath -PathType Leaf" in local
+    assert "--ignore" not in local
     assert 'Invoke-PythonStep "pytest" $PytestArgs' in local
 
 
@@ -1199,39 +1144,7 @@ def test_release_wrapper_sanitizes_environment_before_first_git_command(
     assert not (tmp_path / "artifacts").exists()
 
 
-def _collected_nodes(pytest_args: list[str]) -> set[str]:
-    environment = os.environ.copy()
-    for name in ["PYTEST_ADDOPTS", "PYTEST_PLUGINS", "PYTHONPATH"]:
-        environment.pop(name, None)
-    environment["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
-    environment["PYTHONDONTWRITEBYTECODE"] = "1"
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "pytest",
-            *pytest_args,
-            "--collect-only",
-            "-q",
-            "-p",
-            "no:cacheprovider",
-        ],
-        cwd=Path.cwd(),
-        env=environment,
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
-    return {
-        line.replace("\\", "/")
-        for line in result.stdout.splitlines()
-        if line.startswith(("tests/", "tests\\")) and "::" in line
-    }
-
-
-def test_local_wrapper_lane_arguments_produce_exact_collection_difference(
+def test_local_wrapper_lanes_select_the_same_complete_suite(
     tmp_path: Path,
 ) -> None:
     default_full_args = _wrapper_pytest_args(tmp_path, "Full", explicit=False)
@@ -1252,48 +1165,30 @@ def test_local_wrapper_lane_arguments_produce_exact_collection_difference(
         "-p",
         "no:cacheprovider",
     ]
-    assert routine_args[: len(default_full_args)] == default_full_args
-    assert len(routine_args) == len(default_full_args) + 2
-    assert routine_args.count("--ignore") == 1
-    assert all(
-        routine_args[index] == "--ignore"
-        for index in range(len(default_full_args), len(routine_args), 2)
-    )
+    assert routine_args == core_args == default_full_args
 
-    full_nodes = _collected_nodes(default_full_args)
-    routine_nodes = _collected_nodes(routine_args)
-    core_nodes = _collected_nodes(core_args)
-    held_files = {
-        routine_args[index + 1].replace("\\", "/")
-        for index, argument in enumerate(routine_args)
-        if argument == "--ignore"
+    environment = os.environ.copy()
+    for name in ["PYTEST_ADDOPTS", "PYTEST_PLUGINS", "PYTHONPATH"]:
+        environment.pop(name, None)
+    environment["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
+    environment["PYTHONDONTWRITEBYTECODE"] = "1"
+    collected = subprocess.run(
+        [sys.executable, "-m", "pytest", *default_full_args, "--collect-only", "-q"],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert collected.returncode == 0, collected.stderr
+    collected_files = {
+        line.split("::", 1)[0].replace("\\", "/")
+        for line in collected.stdout.splitlines()
+        if "::" in line
     }
-    held_nodes = {
-        node for node in full_nodes if node.split("::", 1)[0] in held_files
+    assert collected_files == {
+        path.as_posix() for path in Path("tests").rglob("test_*.py")
     }
-    expected_routine_nodes = full_nodes - held_nodes
-
-    assert held_nodes
-    assert {node.split("::", 1)[0] for node in held_nodes} == held_files
-    assert routine_nodes == expected_routine_nodes
-    assert core_nodes == expected_routine_nodes
-    assert core_args[-2:] == [
-        "-m",
-        "not optional_local_rag",
-    ]
-    assert any(node.startswith("tests/test_quality_gate.py::") for node in routine_nodes)
-    assert any(
-        node.startswith("tests/test_json_evidence_gate.py::")
-        for node in routine_nodes
-    )
-    assert any(
-        node.startswith("tests/test_release_evidence_preflight.py::")
-        for node in routine_nodes
-    )
-    assert any(
-        node.startswith("tests/test_downstream_task_contract_validator.py::")
-        for node in routine_nodes
-    )
 
 
 @pytest.fixture(params=["default", "missing", "blocked"])
@@ -1424,7 +1319,7 @@ def test_release_remains_full_and_hosted_verification_uses_core() -> None:
 
     assert "-Lane Routine" not in release
     assert "-Lane Routine" not in workflow
-    assert '-m pytest tests -m "not optional_local_rag" --durations=50 -rs' in workflow
+    assert "-m pytest tests --durations=50 -rs" in workflow
     assert "cache-dependency-path: requirements-dev.lock" in workflow
 
 
@@ -2322,7 +2217,7 @@ def test_quality_gate_json_caught_execution_error_is_a_safe_fail(
     assert unsafe_detail in captured.err
 
 
-def test_core_quality_gate_ignores_optional_release_and_agent_quality_defects(
+def test_core_quality_gate_ignores_optional_release_defects(
     tmp_path: Path,
 ) -> None:
     minimal_repo(tmp_path)
@@ -2332,15 +2227,10 @@ def test_core_quality_gate_ignores_optional_release_and_agent_quality_defects(
         tmp_path / generate_checksums.REQUIRED_RELEASE_ARTIFACTS[-1],
         "changed after checksum\n",
     )
-    write(
-        tmp_path / json_evidence_gate.AGENT_QUALITY_SCHEMA_PATHS[0],
-        "{}\n",
-    )
 
     summary = run_quality_gate(tmp_path)
 
     assert summary.passed is True
-    assert json_evidence_gate.run(tmp_path).passed is False
     checksums_path = tmp_path / generate_checksums.DEFAULT_CHECKSUMS_PATH
     passed, _ = generate_checksums.verify_checksums(
         tmp_path,
@@ -2428,11 +2318,8 @@ def test_local_json_verdict_matches_observed_success_and_arguments(tmp_path: Pat
             projected[operand + 1] = "{PYTEST_BASETEMP}"
         assert step["safe_argv"] == projected
         assert step["invocation_sha256"] == hashlib.sha256("\0".join([str(probe), *args]).encode("utf-8")).hexdigest()
-    assert calls[2][:7] == ["-m", "pytest", "tests", "--durations=50", "-rs", "-p", "no:cacheprovider"]
-    if lane == "Core":
-        assert calls[2][-2:] == ["-m", "not optional_local_rag"]
-    if lane == "Routine":
-        assert calls[2].count("--ignore") == 1
+    assert calls[2][:8] == ["-m", "pytest", "tests", "--durations=50", "-rs", "-p", "no:cacheprovider", "--basetemp"]
+    assert len(calls[2]) == 9
     assert calls[3] == ["scripts/run_eval.py"] and calls[4] == ["scripts/quality_gate.py"]
     for call, profile in zip(calls[5:], ["python_cli_minimal", "csharp_desktop_minimal", "plc_tool_minimal"], strict=True):
         assert call == ["scripts/render_template.py", "--config", f"examples/{profile}/template.config.yml",

@@ -10,18 +10,6 @@ def write(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
-def write_agent_quality_bundle(root: Path) -> None:
-    write(root / json_evidence_gate.AGENT_QUALITY_POLICY_PATH, "# Agent Quality Stability Policy\n")
-    for relative in json_evidence_gate.AGENT_QUALITY_SCHEMA_PATHS:
-        source = Path(relative)
-        write(root / relative, source.read_text(encoding="utf-8"))
-    suite_source = Path(json_evidence_gate.AGENT_QUALITY_SUITE_PATH)
-    write(
-        root / json_evidence_gate.AGENT_QUALITY_SUITE_PATH,
-        suite_source.read_text(encoding="utf-8"),
-    )
-
-
 def policy_text() -> str:
     return "\n".join(
         [
@@ -75,72 +63,6 @@ def schema(required_fields: list[str], evidence_kind: str) -> dict:
                 "eval_gate_status": {"type": "string"},
                 "release_blocking_status": {"type": "string"},
                 "notes_or_failures_summary": {"type": "string"},
-            },
-        }
-        properties["hermes_git_push_preflight_evidence"] = {
-            "type": "object",
-            "additionalProperties": False,
-            "required": [
-                "preflight_evidence_status",
-                "preflight_output_mode",
-                "caller_schema_version",
-                "caller_mode",
-                "decision",
-                "side_effect_requested",
-                "guarded_command",
-                "would_run_git_push",
-                "performed_actions_empty",
-                "reason_code",
-                "stop_reasons",
-                "approval_ref_present",
-                "evidence_refs",
-                "output_capture",
-                "preflight_integration_status",
-            ],
-            "properties": {
-                "preflight_evidence_status": {"type": "string"},
-                "preflight_output_mode": {"type": "string"},
-                "caller_schema_version": {"type": "string"},
-                "caller_mode": {"type": "string"},
-                "decision": {"type": "string"},
-                "side_effect_requested": {"type": "string"},
-                "guarded_command": {"type": "string"},
-                "would_run_git_push": {"type": "boolean"},
-                "performed_actions_empty": {"type": "boolean"},
-                "reason_code": {"type": "string"},
-                "stop_reasons": {"type": "array", "items": {"type": "string"}},
-                "approval_ref_present": {"type": "boolean"},
-                "evidence_refs": {"type": "array", "items": {"$ref": "#/$defs/repo_relative_path"}},
-                "hermes_result_summary": {"type": "string"},
-                "safe_task_summary": {"type": "string"},
-                "safety_notes": {"type": "array", "items": {"type": "string"}},
-                "observed_head_commit": {"$ref": "#/$defs/commit_or_unknown"},
-                "local_verify_run_id": {"type": "string"},
-                "local_verify_job_id": {"type": "string"},
-                "output_capture": {"type": "string"},
-                "preflight_integration_status": {"type": "string"},
-            },
-        }
-    if evidence_kind == "trace_event":
-        properties["hermes_git_push_preflight_evidence_ref"] = {
-            "type": "object",
-            "additionalProperties": False,
-            "required": [
-                "preflight_evidence_status",
-                "decision",
-                "reason_code",
-                "side_effect_requested",
-                "receipt_evidence_key",
-                "summary",
-            ],
-            "properties": {
-                "preflight_evidence_status": {"type": "string"},
-                "decision": {"type": "string"},
-                "reason_code": {"type": "string"},
-                "side_effect_requested": {"type": "string"},
-                "receipt_evidence_key": {"type": "string", "const": "hermes_git_push_preflight_evidence"},
-                "observed_head_commit": {"$ref": "#/$defs/commit_or_unknown"},
-                "summary": {"type": "string"},
             },
         }
     return {
@@ -267,50 +189,6 @@ def test_json_evidence_gate_validates_full_bundle_with_status_marker(tmp_path: P
     assert "validated" in result.messages[0]
 
 
-def test_json_evidence_gate_validates_agent_quality_schema_bundle(tmp_path: Path) -> None:
-    write_valid_bundle(tmp_path)
-    write_agent_quality_bundle(tmp_path)
-
-    result = json_evidence_gate.run(tmp_path)
-
-    assert result.passed is True
-
-
-def test_json_evidence_gate_fails_closed_for_incomplete_agent_quality_bundle(
-    tmp_path: Path,
-) -> None:
-    write_valid_bundle(tmp_path)
-    write_agent_quality_bundle(tmp_path)
-    (tmp_path / json_evidence_gate.AGENT_QUALITY_SCHEMA_PATHS[0]).unlink()
-
-    result = json_evidence_gate.run(tmp_path)
-
-    assert result.passed is False
-    assert any("missing JSON file" in message for message in result.messages)
-
-
-def test_json_evidence_gate_rejects_malformed_agent_quality_baseline(
-    tmp_path: Path,
-) -> None:
-    write_valid_bundle(tmp_path)
-    write_agent_quality_bundle(tmp_path)
-    malformed = {
-        "schema_version": "1",
-        "task_count": 5,
-        "run_count": 19,
-        "release_artifact": False,
-    }
-    write(
-        tmp_path / json_evidence_gate.AGENT_QUALITY_BASELINE_PATH,
-        json.dumps(malformed),
-    )
-
-    result = json_evidence_gate.run(tmp_path)
-
-    assert result.passed is False
-    assert any("failed complete validation" in message for message in result.messages)
-
-
 def test_json_evidence_gate_reports_invalid_json(tmp_path: Path) -> None:
     write(tmp_path / "docs" / "CAPABILITY_IMPLEMENTATION_ROADMAP.md", "Phase 4B\n")
     write_valid_bundle(tmp_path)
@@ -358,61 +236,6 @@ def test_json_evidence_gate_reports_missing_eval_evidence_reference_shape(tmp_pa
     assert any("eval_evidence missing property: cases_sha256" in message for message in result.messages)
 
 
-def test_json_evidence_gate_reports_missing_hermes_preflight_receipt_shape(tmp_path: Path) -> None:
-    write_valid_bundle(tmp_path)
-    bad_schema = schema(receipt_required_fields(), "receipt_summary")
-    del bad_schema["properties"]["hermes_git_push_preflight_evidence"]["properties"]["evidence_refs"]
-    write(tmp_path / "audits" / "receipt-summary.schema.json", json.dumps(bad_schema))
-
-    result = json_evidence_gate.run(tmp_path)
-
-    assert result.passed is False
-    assert any("hermes_git_push_preflight_evidence missing property: evidence_refs" in message for message in result.messages)
-
-
-def test_json_evidence_gate_reports_missing_hermes_preflight_trace_ref_shape(tmp_path: Path) -> None:
-    write_valid_bundle(tmp_path)
-    bad_schema = schema(trace_required_fields(), "trace_event")
-    del bad_schema["properties"]["hermes_git_push_preflight_evidence_ref"]["properties"]["receipt_evidence_key"]
-    write(tmp_path / "audits" / "trace-event.schema.json", json.dumps(bad_schema))
-
-    result = json_evidence_gate.run(tmp_path)
-
-    assert result.passed is False
-    assert any(
-        "hermes_git_push_preflight_evidence_ref missing property: receipt_evidence_key" in message
-        for message in result.messages
-    )
-
-
-def test_json_evidence_core_excludes_held_hermes_shapes(tmp_path: Path) -> None:
-    write_valid_bundle(tmp_path)
-    receipt = schema(receipt_required_fields(), "receipt_summary")
-    del receipt["properties"]["hermes_git_push_preflight_evidence"]
-    write(
-        tmp_path / "audits" / "receipt-summary.schema.json",
-        json.dumps(receipt),
-    )
-    trace = schema(trace_required_fields(), "trace_event")
-    del trace["properties"]["hermes_git_push_preflight_evidence_ref"]
-    write(
-        tmp_path / "audits" / "trace-event.schema.json",
-        json.dumps(trace),
-    )
-
-    assert json_evidence_gate.run_core(tmp_path).passed is True
-    full_result = json_evidence_gate.run(tmp_path)
-    assert full_result.passed is False
-    assert any(
-        "missing optional hermes_git_push_preflight_evidence property" in message
-        for message in full_result.messages
-    )
-    assert any(
-        "missing optional hermes_git_push_preflight_evidence_ref property" in message
-        for message in full_result.messages
-    )
-
-
 def test_json_evidence_gate_reports_missing_policy_boundary(tmp_path: Path) -> None:
     write_valid_bundle(tmp_path)
     write(tmp_path / "docs" / "JSON_EVIDENCE_POLICY.md", "Phase 4B JSON Evidence Core\n")
@@ -446,7 +269,7 @@ def test_quality_gate_runs_json_evidence_gate(monkeypatch, tmp_path: Path) -> No
     monkeypatch.setattr(quality_gate.secret_scan_gate, "run", passing_gate("secret_scan_gate"))
     monkeypatch.setattr(
         quality_gate.json_evidence_gate,
-        "run_core",
+        "run",
         passing_gate("json_evidence_gate"),
     )
 
@@ -455,12 +278,3 @@ def test_quality_gate_runs_json_evidence_gate(monkeypatch, tmp_path: Path) -> No
     assert summary.passed is True
     assert "json_evidence_gate" in calls
     assert calls[-1] == "json_evidence_gate"
-
-
-def test_json_evidence_core_excludes_agent_quality_bundle(tmp_path: Path) -> None:
-    write_valid_bundle(tmp_path)
-    write_agent_quality_bundle(tmp_path)
-    write(tmp_path / json_evidence_gate.AGENT_QUALITY_SCHEMA_PATHS[0], "{}\n")
-
-    assert json_evidence_gate.run_core(tmp_path).passed is True
-    assert json_evidence_gate.run(tmp_path).passed is False

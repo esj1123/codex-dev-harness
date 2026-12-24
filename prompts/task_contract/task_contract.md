@@ -64,7 +64,7 @@ Choose one:
 - Eval, audit logging, RAG, application, device or live-write additions need separate approval.
 - No secrets, private raw input, sensitive source text, equipment details, live parameters or credentials.
 - Feature and contract lanes must not edit integration-only authority,
-  workflow, gate, golden, corpus-source-set, or artifact paths.
+  workflow, gate, golden, or artifact paths.
 
 ## Verification Commands
 

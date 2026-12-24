@@ -29,11 +29,6 @@ POSIX_ALLOWED_SKIPS = {
 }
 
 
-def _optional_marker_for_test(path: Path) -> str | None:
-    if path.name == "test_local_rag_retriever.py":
-        return "optional_local_rag"
-    return None
-
 _AMBIENT_GIT_KEYS = (
     "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     "GIT_COMMON_DIR",
@@ -116,14 +111,6 @@ def isolate_git_process_environment(tmp_path_factory: pytest.TempPathFactory):
     _apply_git_environment(monkeypatch, disabled_hooks)
     yield
     monkeypatch.undo()
-
-
-
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    for item in items:
-        marker_name = _optional_marker_for_test(Path(str(item.path)))
-        if marker_name is not None:
-            item.add_marker(getattr(pytest.mark, marker_name))
 
 
 @pytest.hookimpl(tryfirst=True)

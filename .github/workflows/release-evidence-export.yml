@@ -75,12 +75,6 @@ jobs:
       - name: Check development dependencies
         run: .\.venv\Scripts\python.exe -m pip check
 
-      - name: Capture corpus digest
-        shell: pwsh
-        run: |
-          $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath artifacts/corpus-digest.json).Hash.ToLowerInvariant()
-          [System.IO.File]::WriteAllText((Join-Path $env:RUNNER_TEMP 'corpus-digest.sha256'), $digest)
-
       - name: Generate and verify release evidence
         shell: pwsh
         run: |
@@ -127,11 +121,6 @@ jobs:
               $provenance.predicate.execution_context -cne 'github_actions_manual_export' -or
               $provenance.predicate.local_only -ne $false) {
             throw 'hosted provenance context is invalid'
-          }
-          $before = [System.IO.File]::ReadAllText((Join-Path $env:RUNNER_TEMP 'corpus-digest.sha256'))
-          $after = (Get-FileHash -Algorithm SHA256 -LiteralPath artifacts/corpus-digest.json).Hash.ToLowerInvariant()
-          if ($before -cne $after) {
-            throw 'corpus digest changed during release evidence export'
           }
 
       - name: Upload transient release evidence

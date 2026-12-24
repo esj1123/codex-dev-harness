@@ -27,8 +27,7 @@ Start target work from `README.md` and the short workflows in
 `docs/PROMPT_PATTERNS.md`. Detailed package and execution fields apply only when
 selected or required. The tools below support their declared scopes; they are
 not a checklist for every explanation or document. Target policies and inherited
-global instructions remain applicable. Agent Quality is frozen/not adopted;
-Hermes/MCP is held and Local RAG remains advisory/frozen, as recorded in `STATUS.md`.
+global instructions remain applicable.
 
 ## Control Surface
 
@@ -39,10 +38,12 @@ Hermes/MCP is held and Local RAG remains advisory/frozen, as recorded in `STATUS
 - Optional bounded state/evidence closeout:
   `scripts/task_evidence_summary.py`; target-owned exact selectors and bindings
   supply meaning. See `docs/LOCAL_USAGE.md#bounded-closeout-state-and-usage`.
+- Downstream task contract check, read-only:
+  `python scripts/downstream_task_contract_validator.py --contract <JSON_PATH> --contract-kind synthetic|filled --dry-run [--json]`.
+  It reads only the given JSON; it does not inspect a downstream repository or
+  authenticate approval evidence.
 - Verification impact planning:
   `scripts/verification_plan.py`
-- Agent Quality validation and aggregation:
-  `scripts/agent_quality.py`
 - Core-only quality gate:
   `scripts/quality_gate.py`
 - Current `LOCAL_INTEGRATION (V2)` verification:
@@ -59,9 +60,9 @@ logs.
 
 ## State And Evidence Navigation
 
-Read `STATUS.md` for Agent Quality/provider availability, held items, and the
-next sequencing recommendation; policy holds remain in `SAFETY_POLICY.md`. Core readiness and structural evidence
-do not imply provider execution, trial, calibration, baseline, or adoption.
+Read `STATUS.md` for the next sequencing recommendation; policy holds remain in
+`SAFETY_POLICY.md`. Core readiness and structural evidence do not imply
+provider or model execution.
 
 Read [Historical Local Checkpoints](../ACCEPTANCE_TRACE.md#historical-local-checkpoints)
 for source-bound local closeouts, recovery results, and earlier HOLDs.
@@ -71,15 +72,14 @@ Historical observations do not update current refs or grant successor action.
 
 - Structural PASS does not grant execution or side-effect permission.
 - A frozen contract change stops with `CONTRACT_CHANGE_REQUIRED`.
-- Agent-quality baseline creation remains separately approval-gated.
 - Read `STATUS.md` for the tracked release bundle's current state. Keep the
   source-basis commit, artifact-containing commit, local Git state, transient
   transport context, and publication authority distinct.
 - The selected manual GitHub export capability does not authorize automatic
   triggers, durable distribution, tag, signing, publication, deployment,
   `origin/main` mutation, or downstream access.
-- Push, workflow dispatch, release, upload, downstream access, MCP/Hermes
-  execution, and live/private data use require separate authority.
+- Push, workflow dispatch, release, upload, downstream access,
+  and live/private data use require separate authority.
 - Tracked authority does not store workflow run IDs.
 
 ## Task Handoff
@@ -113,8 +113,7 @@ main-base scope, source integration and repair commits, digest-only commit,
 exact final SHA, independent
 review, new V2/Full results and package postflights are linked in
 `local/checkpoints/evidence-closeout-main-20261001/closeout.json`.
-The same 34 digest sources retain a clean committed source basis; membership
-is unchanged. Read the receipt's result before claiming local verification.
+Read the receipt's result before claiming local verification.
 
 Launchpad adoption is target-owned. Preserve its existing pinned checkout,
 whose exact identity is in that receipt, until the target owner authorizes

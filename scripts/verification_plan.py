@@ -24,7 +24,6 @@ except ImportError:  # pragma: no cover - direct script execution
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MAP_PATH = "docs/VERIFICATION_IMPACT_MAP.json"
-CORPUS_SOURCE_SET_PATH = "docs/APPROVED_CORPUS_SOURCE_SET.v2.json"
 SCHEMA_VERSION = "1"
 PLANNER_ID = "verification_plan"
 MAX_MAP_BYTES = 64 * 1024
@@ -36,14 +35,13 @@ SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 SAFE_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 TIERS = ("V0", "V1", "V2")
 TIER_RANK = {tier: index for index, tier in enumerate(TIERS)}
-MATCH_SPECIFICITY = {"prefix": 0, "exact": 1, "corpus_sources": 1}
+MATCH_SPECIFICITY = {"prefix": 0, "exact": 1}
 RULE_KEYS = {
     "rule_id",
     "match_kind",
     "patterns",
     "minimum_tier",
     "command_ids",
-    "digest_check_required",
     "checksum_check_required",
     "render_check_required",
     "integration_owner_required",
@@ -54,7 +52,6 @@ IMPACT_MAP_BOOTSTRAP_RULE = {
     "patterns": [MAP_PATH],
     "minimum_tier": "V2",
     "command_ids": ["full_pytest"],
-    "digest_check_required": False,
     "checksum_check_required": False,
     "render_check_required": False,
     "integration_owner_required": True,
@@ -80,7 +77,6 @@ def base_result() -> dict[str, Any]:
         "required_command_ids": [],
         "required_command_contracts": [],
         "not_required_command_ids": [],
-        "digest_check_required": False,
         "checksum_check_required": False,
         "render_check_required": False,
         "integration_owner_required": False,
@@ -331,7 +327,7 @@ def validate_map(payload: dict[str, Any]) -> dict[str, Any]:
         ):
             raise MapValidationError("RULE_ID_INVALID")
         rule_ids.add(rule_id)
-        if rule["match_kind"] not in ("exact", "prefix", "corpus_sources"):
+        if rule["match_kind"] not in ("exact", "prefix"):
             raise MapValidationError("RULE_MATCH_KIND_INVALID")
         patterns = rule["patterns"]
         if (
@@ -344,11 +340,6 @@ def validate_map(payload: dict[str, Any]) -> dict[str, Any]:
         path_validator = safe_prefix if rule["match_kind"] == "prefix" else safe_repo_path
         if any(not path_validator(pattern) for pattern in patterns):
             raise MapValidationError("RULE_PATTERN_INVALID")
-        if (
-            rule["match_kind"] == "corpus_sources"
-            and patterns != [CORPUS_SOURCE_SET_PATH]
-        ):
-            raise MapValidationError("CORPUS_SOURCE_RULE_INVALID")
         if rule["minimum_tier"] not in TIERS:
             raise MapValidationError("RULE_TIER_INVALID")
         if (
@@ -358,7 +349,6 @@ def validate_map(payload: dict[str, Any]) -> dict[str, Any]:
         ):
             raise MapValidationError("RULE_COMMAND_SET_INVALID")
         for key in (
-            "digest_check_required",
             "checksum_check_required",
             "render_check_required",
             "integration_owner_required",
@@ -380,58 +370,15 @@ def load_impact_map(repo_root: Path, head_sha: str) -> dict[str, Any]:
     )
 
 
-def corpus_source_paths(
-    repo_root: Path, head_sha: str, relative_path: str
-) -> set[str]:
-    if relative_path != CORPUS_SOURCE_SET_PATH:
-        raise MapValidationError("CORPUS_SOURCE_RULE_INVALID")
-    payload = read_git_json_object(
-        repo_root,
-        head_sha,
-        relative_path,
-        max_bytes=MAX_MAP_BYTES,
-        error_code="CORPUS_SOURCE_SET_INVALID",
-    )
-    expected_count = payload.get("expected_source_count")
-    sources = payload.get("ordered_sources")
-    if (
-        payload.get("schema_version") != "2.0"
-        or isinstance(expected_count, bool)
-        or not isinstance(expected_count, int)
-        or not 1 <= expected_count <= 128
-        or not isinstance(sources, list)
-        or len(sources) != expected_count
-    ):
-        raise MapValidationError("CORPUS_SOURCE_SET_INVALID")
-    paths: set[str] = set()
-    for source in sources:
-        if not isinstance(source, dict) or not safe_repo_path(source.get("source_path")):
-            raise MapValidationError("CORPUS_SOURCE_SET_INVALID")
-        paths.add(source["source_path"])
-    if len(paths) != len(sources):
-        raise MapValidationError("CORPUS_SOURCE_SET_INVALID")
-    return paths
-
-
-def matching_paths(
-    changed_paths: list[str],
-    rule: dict[str, Any],
-    *,
-    repo_root: Path,
-    head_sha: str,
-) -> set[str]:
-    kind = rule["match_kind"]
+def matching_paths(changed_paths: list[str], rule: dict[str, Any]) -> set[str]:
     patterns = rule["patterns"]
-    if kind == "exact":
+    if rule["match_kind"] == "exact":
         return set(changed_paths).intersection(patterns)
-    if kind == "prefix":
-        return {
-            path
-            for path in changed_paths
-            if any(path.startswith(prefix) for prefix in patterns)
-        }
-    approved_sources = corpus_source_paths(repo_root, head_sha, patterns[0])
-    return set(changed_paths).intersection(approved_sources)
+    return {
+        path
+        for path in changed_paths
+        if any(path.startswith(prefix) for prefix in patterns)
+    }
 
 
 def build_plan(
@@ -465,9 +412,7 @@ def build_plan(
     rule_matches: list[tuple[dict[str, Any], set[str]]] = []
     best_specificity: dict[str, int] = {}
     for rule in [IMPACT_MAP_BOOTSTRAP_RULE, *lifecycle_rules, *impact_map["rules"]]:
-        matches = matching_paths(
-            changed_paths, rule, repo_root=repo_root, head_sha=head_sha
-        )
+        matches = matching_paths(changed_paths, rule)
         if not matches:
             continue
         rule_matches.append((rule, matches))
@@ -488,7 +433,6 @@ def build_plan(
             minimum_tier = rule["minimum_tier"]
         additional_commands.update(rule["command_ids"])
         for key in (
-            "digest_check_required",
             "checksum_check_required",
             "render_check_required",
             "integration_owner_required",
@@ -508,9 +452,6 @@ def build_plan(
     required_commands.discard("work_package_preflight")
     if package_selected:
         required_commands.add("work_package_preflight")
-    if result["digest_check_required"]:
-        corpus_source_paths(repo_root, head_sha, CORPUS_SOURCE_SET_PATH)
-        required_commands.add("corpus_digest_check")
     if result["checksum_check_required"]:
         required_commands.add("checksum_verify")
     if result["render_check_required"]:

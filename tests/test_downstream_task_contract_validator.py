@@ -11,7 +11,6 @@ from scripts import downstream_task_contract_validator as validator
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_PATH = REPO_ROOT / "docs" / "DOWNSTREAM_TASK_CONTRACT_SYNTHETIC_FIXTURE.json"
-PLAN_PATH = REPO_ROOT / "docs" / "DOWNSTREAM_TASK_CONTRACT_VALIDATOR_IMPLEMENTATION_PLAN.md"
 
 
 def load_fixture() -> dict[str, object]:
@@ -106,29 +105,6 @@ def inspect_temp(tmp_path: Path, payload: object, kind: str) -> dict[str, object
         repo_root=REPO_ROOT,
         temp_root=tmp_path,
     )
-
-
-def test_implementation_plan_fixes_scope_cli_and_non_goals() -> None:
-    text = PLAN_PATH.read_text(encoding="utf-8")
-    normalized = " ".join(text.split())
-
-    for path in [
-        "docs/DOWNSTREAM_TASK_CONTRACT_VALIDATOR_IMPLEMENTATION_PLAN.md",
-        "scripts/downstream_task_contract_validator.py",
-        "tests/test_downstream_task_contract_validator.py",
-    ]:
-        assert f"`{path}`" in text
-    assert (
-        "python scripts/downstream_task_contract_validator.py --contract <JSON_PATH> "
-        "--contract-kind synthetic|filled --dry-run [--json]"
-    ) in text
-    for boundary in [
-        "does not inspect a downstream repository",
-        "does not authenticate approval evidence",
-        "does not create or persist a filled contract",
-        "does not change eval behavior",
-    ]:
-        assert boundary in normalized
 
 
 def test_current_synthetic_fixture_passes_with_notes() -> None:

@@ -218,11 +218,8 @@ Contract and feature lanes must not write integration-only surfaces:
 - `docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md`
 - `artifacts/`
 - `.github/workflows/`
-- `scripts/agent_quality.py` and `scripts/agent_quality_lib/`
 - `scripts/quality_gate.py` and `scripts/gates/`
-- `evals/agentic/`
 - `evals/golden/`
-- `docs/APPROVED_CORPUS_SOURCE_SET.v2.json`
 - `docs/VERIFICATION_IMPACT_MAP.json`
 
 STATUS progress-only updates are not integration-only; policy or hold changes
@@ -248,8 +245,7 @@ verification, staging, and one coherent local commit. Separate micro-commits
 are not required for a contract, an implementation, or a no-change usage probe
 unless their approval or side-effect boundaries differ.
 
-Current authority, acceptance checkpoints, generated digest freshness, push,
-and remote Local Verify are integration-checkpoint work. A no-change usage
+Current authority, acceptance checkpoints, push, and remote Local Verify are integration-checkpoint work. A no-change usage
 probe stays in task closeout evidence unless it changes a durable decision,
 reveals a defect, or is explicitly approved as a tracked record.
 
@@ -257,8 +253,7 @@ The integration lane should normally produce:
 
 1. one or more feature commits;
 2. one cumulative integration commit;
-3. one digest-only commit only when approved source content is stale;
-4. one push and one Local Verify run for the final cumulative tip.
+3. one push and one Local Verify run for the final cumulative tip.
 
 ## Approval Gates
 
@@ -287,8 +282,7 @@ the exact-SHA GitHub executor for V3. A hosted run discharges only the commands
 it actually ran; matching postflight evidence, approval, push, and workflow
 dispatch remain distinct requirements.
 
-Feature lanes run focused checks only. They do not refresh the corpus digest,
-push, dispatch workflows, or record remote verification evidence.
+Feature lanes run focused checks only. They do not push, dispatch workflows, or record remote verification evidence.
 A feature package that closes at `FOCUSED_FEATURE (V1)` may be accepted only
 into an integration branch where the integration owner evaluates the complete
 base-to-tip diff and cumulatively discharges the impact planner's required

@@ -52,9 +52,6 @@ The repository has moved beyond the historical P0 docs-only baseline. It current
 - Work-package v3 preflight/postflight controls with case-insensitive and
   parent/child path conflict detection, frozen contract surfaces, and explicit
   non-authentication of structural PASS results.
-- Optional Agent Quality code with structural evidence, currently
-  `FROZEN / NOT_ADOPTED`. Hermes/MCP is held; Local RAG is advisory and frozen.
-  These are outside the default task route; `STATUS.md` owns their current state.
 - A completed first greenfield application pilot proving two disjoint feature
   lanes, integration, synthetic E2E evaluation, and cleanup.
 
@@ -109,13 +106,13 @@ Other unlisted documents are non-authoritative reference material.
 | Work guidance | `docs/PROMPT_PATTERNS.md` and `prompts/task_contract/`; short patterns first, detailed sections when applicable |
 | Project initialization | `templates/`, `profiles/`, `examples/`, and `template.config.example.yml`; profiles describe technology environments |
 | Execution and verification tools | `scripts/`, `scripts/gates/`, `tests/`, `evals/`, and `.github/workflows/`; use for the selected implementation or maintenance scope |
-| Policies, optional capabilities, and history | `docs/`; follow the existing manifest classifications and capability states |
+| Policies and current capability guidance | `docs/`; follow the existing manifest classifications and capability states |
 | Release and audit evidence | `artifacts/` and `audits/`; retain the original source basis and approval limits |
 | Local task records | Ignored `local/`; keep necessary existing-format evidence without adding a new tracking system |
 
-Historical P0 templates remain supported initialization assets. Historical
-evidence, optional functions, and held capabilities have different roles;
-their age alone is not a reason to remove or activate them.
+Historical P0 templates remain supported initialization assets. Superseded phase
+records and unused held capabilities are removed from the tree; Git history
+keeps them, and `ACCEPTANCE_TRACE.md` may still name them.
 
 ## Core Principles
 
@@ -139,7 +136,7 @@ satisfy the V2 integration scope without duplicating the Full run locally.
 Push and workflow dispatch remain separate approval-gated side effects.
 Use the `Core` lane for the official
 `LOCAL_INTEGRATION (V2)` pytest scope. The no-argument `Full` lane remains the
-compatible extended regression superset. Tier meaning is defined only in
+compatible default over the same tests. Tier meaning is defined only in
 `docs/VERIFICATION.md`:
 
 - `python --version`
@@ -152,7 +149,7 @@ compatible extended regression superset. Tier meaning is defined only in
 The wrapper runs the selected Routine, Core, or Full pytest lane, standalone
 eval without report flags, the eight core
 quality gates, and the three profile dry-runs. Impact planning may additionally
-require checksum, corpus, render, or focused checks. On this Windows workspace,
+require checksum, render, or focused checks. On this Windows workspace,
 pass the existing parent as shown. Keep the printed `Pytest basetemp:` path for
 [run closeout](docs/VERIFICATION.md#windows-local-test-closeout); the wrapper
 removes only verified run trees after all checks pass. Verification may write

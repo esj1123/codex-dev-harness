@@ -60,12 +60,10 @@ For extended regression:
 
 `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Full -PytestBaseTempRoot D:\Codex\_tmp`
 
-The no-argument command still runs `Full`. `Routine` keeps the existing exact
-quick-feedback exclusions and targets five minutes or less. Routine PASS is
-local feedback, not V2/V3, release, or promotion evidence. `Core` excludes
-the marked Local RAG optional tests and
-is the default Hosted Integration scope. Full remains the extended regression
-superset. Follow `docs/VERIFICATION.md` and the cumulative impact plan for
+The no-argument command still runs `Full`. All three lanes run the
+complete test suite and differ only in the evidence they are named for. Routine
+PASS is local feedback, not V2/V3, release, or promotion evidence; `Core` is the
+default Hosted Integration scope. Follow `docs/VERIFICATION.md` and the cumulative impact plan for
 required integration commands and extras; selecting a lane grants no approval.
 
 Keep the printed `Pytest basetemp:` path for

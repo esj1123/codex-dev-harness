@@ -45,30 +45,6 @@ def init_repo(tmp_path: Path) -> tuple[Path, str]:
     git(repo, "config", "user.name", "Synthetic Test")
     git(repo, "config", "user.email", "synthetic@example.invalid")
     write_text(repo, "docs/VERIFICATION_IMPACT_MAP.json", MAP_PATH.read_text(encoding="utf-8"))
-    write_text(
-        repo,
-        verification_plan.CORPUS_SOURCE_SET_PATH,
-        json.dumps(
-            {
-                "schema_version": "2.0",
-                "expected_source_count": 1,
-                "ordered_sources": [{"source_path": "docs/corpus-policy.md"}],
-            },
-            indent=2,
-            sort_keys=True,
-        )
-        + "\n",
-    )
-    write_text(
-        repo,
-        "artifacts/corpus-digest.json",
-        json.dumps(
-            {"sources": [{"source_path": "docs/generated-only.md"}]},
-            indent=2,
-            sort_keys=True,
-        )
-        + "\n",
-    )
     write_text(repo, "seed.txt", "seed\n")
     git(repo, "add", ".")
     git(repo, "commit", "-m", "base")
@@ -148,7 +124,6 @@ def test_alternate_head_uses_control_blobs_from_that_commit(planner_repo: tuple[
     repo, base_sha = planner_repo
     selected_head = commit_file(repo, "docs/guide.md", "# Guide\n")
     commit_file(repo, "docs/VERIFICATION_IMPACT_MAP.json", "{}\n")
-    write_text(repo, verification_plan.CORPUS_SOURCE_SET_PATH, "{}\n")
 
     result = inspect(repo, base_sha, selected_head)
 
@@ -215,7 +190,6 @@ def test_document_change_returns_v1(planner_repo: tuple[Path, str]) -> None:
     assert result["required_command_ids"] == [
         "allowed_file_review", "base_sha_check", "git_diff_check",
     ]
-    assert result["digest_check_required"] is False
     assert result["integration_owner_required"] is False
 
 
@@ -334,31 +308,6 @@ def test_authority_change_requires_integration_owner(
 @pytest.mark.parametrize(
     "relative_path",
     [
-        "scripts/agent_quality.py",
-        "artifacts/agent-quality-baseline.json",
-        "evals/agentic/suites/agentic-regression-v1.json",
-        "prompts/task_contract/agent_quality_trial.md",
-    ],
-)
-def test_agent_quality_surface_requires_v2_integration_owner(
-    planner_repo: tuple[Path, str],
-    relative_path: str,
-) -> None:
-    repo, base_sha = planner_repo
-    commit_file(repo, relative_path, "{}\n")
-
-    result = inspect(repo, base_sha)
-
-    assert result["minimum_tier"] == "V2"
-    assert result["integration_owner_required"] is True
-    assert {"core_pytest", "standalone_eval", "quality_gate"}.issubset(
-        result["required_command_ids"]
-    )
-
-
-@pytest.mark.parametrize(
-    "relative_path",
-    [
         "prompts/task_contract/task_contract.md",
         "prompts/task_contract/critic_review.md",
         "prompts/task_contract/verification_closeout.md",
@@ -413,10 +362,8 @@ def test_three_prompt_contracts_share_v2_without_unknown_escalation(
         ("config/tool.cfg", "full_pytest", None, True),
         ("scripts/work_package_conflict_check.py", "full_pytest", None, False),
         ("pytest.ini", "full_pytest", None, False),
-        ("scripts/generate_corpus_digest.py", "corpus_digest_check", "digest_check_required", False),
         ("scripts/render_template.py", "render_dry_runs", "render_check_required", False),
         ("artifacts/release-manifest.json", "checksum_verify", "checksum_check_required", False),
-        ("scripts/local_rag_retriever.py", "local_rag_static_check", None, False),
     ],
 )
 def test_critic_review_mixed_changes_retain_other_path_requirements(
@@ -477,7 +424,6 @@ def test_critic_review_classification_uses_selected_head_not_later_or_dirty_map(
     selected_head = commit_file(repo, "prompts/task_contract/critic_review.md", "# Review\n")
     commit_file(repo, verification_plan.MAP_PATH, "{}\n")
     write_text(repo, verification_plan.MAP_PATH, "not json\n")
-    write_text(repo, verification_plan.CORPUS_SOURCE_SET_PATH, "{}\n")
 
     result = inspect(repo, base_sha, selected_head)
 
@@ -490,20 +436,6 @@ def test_critic_review_classification_uses_selected_head_not_later_or_dirty_map(
         result["required_command_ids"]
     )
     assert "full_pytest" not in result["required_command_ids"]
-
-
-def test_frozen_corpus_source_prose_does_not_require_digest_check(planner_repo: tuple[Path, str]) -> None:
-    repo, base_sha = planner_repo
-    commit_file(repo, "docs/corpus-policy.md", "# Policy\n")
-
-    result = inspect(repo, base_sha)
-
-    assert result["minimum_tier"] == "V1"
-    assert result["digest_check_required"] is False
-    assert result["matched_rule_ids"] == ["documentation"]
-    assert result["required_command_ids"] == [
-        "allowed_file_review", "base_sha_check", "git_diff_check",
-    ]
 
 
 def test_9599c68_skill_and_prompt_prose_path_replay(planner_repo) -> None:
@@ -537,42 +469,6 @@ def test_9599c68_skill_and_prompt_prose_path_replay(planner_repo) -> None:
     ]
 
 
-@pytest.mark.parametrize("relative_path, tier, pytest_command", [
-    ("docs/APPROVED_CORPUS_SOURCE_SET.v2.json", "V2", "core_pytest"),
-    ("artifacts/corpus-digest.json", "V1", None),
-    ("scripts/generate_corpus_digest.py", "V1", "focused_pytest"),
-    ("tests/test_generate_corpus_digest.py", "V1", "focused_pytest"),
-    ("scripts/local_rag_retriever.py", "V1", "local_rag_static_check"),
-    ("tests/test_local_rag_retriever.py", "V1", "local_rag_static_check"),
-])
-def test_corpus_controls_retain_digest_and_applicable_tests(
-    planner_repo, relative_path, tier, pytest_command,
-) -> None:
-    repo, base_sha = planner_repo
-    content = ((repo / relative_path).read_text(encoding="utf-8") + "\n"
-               if (repo / relative_path).exists() else "# Changed implementation\n")
-    commit_file(repo, relative_path, content)
-
-    result = inspect(repo, base_sha)
-
-    assert result["status"] == "PASS"
-    assert result["minimum_tier"] == tier
-    assert result["digest_check_required"] is True
-    assert "corpus_digest_check" in result["required_command_ids"]
-    assert "work_package_preflight" not in result["required_command_ids"]
-    if pytest_command:
-        assert pytest_command in result["required_command_ids"]
-
-
-def test_unrelated_prose_does_not_load_frozen_invalid_source_set(planner_repo) -> None:
-    repo, _ = planner_repo
-    base_sha = commit_file(repo, verification_plan.CORPUS_SOURCE_SET_PATH, "{}\n")
-    commit_file(repo, "docs/guide.md", "# Prose only\n")
-    result = inspect(repo, base_sha)
-    assert result["status"] == "PASS"
-    assert result["digest_check_required"] is False
-
-
 @pytest.mark.parametrize("relative_path", ["docs/guide.md", "docs/VERIFICATION.md"])
 @pytest.mark.parametrize("legacy_defaults", [False, True])
 def test_package_context_adds_only_preflight_without_changing_tier(
@@ -598,33 +494,6 @@ def test_package_context_adds_only_preflight_without_changing_tier(
     assert packaged["performed_actions"] == []
     assert [c["command_id"] for c in packaged["required_command_contracts"]] == packaged["required_command_ids"]
     assert "work_package_preflight" not in packaged["not_required_command_ids"]
-
-
-def test_generated_digest_membership_does_not_define_corpus_sources(
-    planner_repo: tuple[Path, str],
-) -> None:
-    repo, base_sha = planner_repo
-    commit_file(repo, "docs/generated-only.md", "# Generated-only member\n")
-
-    result = inspect(repo, base_sha)
-
-    assert result["minimum_tier"] == "V1"
-    assert result["digest_check_required"] is False
-    assert result["matched_rule_ids"] == ["documentation"]
-    assert "corpus_digest_check" not in result["required_command_ids"]
-
-
-def test_corpus_digest_exact_rule_overrides_artifact_prefix(planner_repo: tuple[Path, str]) -> None:
-    repo, base_sha = planner_repo
-    commit_file(repo, "artifacts/corpus-digest.json", '{"changed": true}\n')
-
-    result = inspect(repo, base_sha)
-
-    assert result["minimum_tier"] == "V1"
-    assert result["digest_check_required"] is True
-    assert result["integration_owner_required"] is False
-    assert result["matched_rule_ids"] == ["corpus_control_surface"]
-    assert "corpus_digest_check" in result["required_command_ids"]
 
 
 @pytest.mark.parametrize(
@@ -683,42 +552,21 @@ def test_multiple_paths_preserve_flags_and_select_highest_tier(
     planner_repo: tuple[Path, str]
 ) -> None:
     repo, base_sha = planner_repo
-    commit_file(repo, "artifacts/corpus-digest.json", '{"changed": true}\n')
+    commit_file(repo, "scripts/render_template.py", "print('synthetic')\n")
     commit_file(repo, "artifacts/unexpected.json", "{}\n")
 
     result = inspect(repo, base_sha)
 
     assert result["minimum_tier"] == "V2"
-    assert result["digest_check_required"] is True
+    assert result["render_check_required"] is True
     assert result["integration_owner_required"] is True
     assert result["matched_rule_ids"] == [
         "central_integration_prefix",
-        "corpus_control_surface",
+        "render_surface_exact",
     ]
-    assert "corpus_digest_check" in result["required_command_ids"]
+    assert "render_dry_runs" in result["required_command_ids"]
     assert "core_pytest" in result["required_command_ids"]
     assert "full_pytest" not in result["required_command_ids"]
-
-
-def test_invalid_approved_source_set_fails_closed(planner_repo: tuple[Path, str]) -> None:
-    repo, base_sha = planner_repo
-    commit_file(
-        repo,
-        verification_plan.CORPUS_SOURCE_SET_PATH,
-        json.dumps(
-            {
-                "schema_version": "2.0",
-                "expected_source_count": 1,
-                "ordered_sources": [{"source_path": "../outside.md"}],
-            }
-        )
-        + "\n",
-    )
-
-    result = inspect(repo, base_sha)
-
-    assert result["status"] == "FAIL"
-    assert result["reason_codes"] == ["CORPUS_SOURCE_SET_INVALID"]
 
 
 @pytest.mark.parametrize(
@@ -748,23 +596,6 @@ def test_release_generator_change_requires_checksum_check(
     assert "full_pytest" not in result["required_command_ids"]
     assert result["integration_owner_required"] is False
 
-
-
-@pytest.mark.parametrize(
-    ("relative_path", "command_id"),
-    [
-        ("scripts/local_rag_retriever.py", "local_rag_static_check"),
-    ],
-)
-def test_optional_surface_adds_its_focused_command(
-    planner_repo: tuple[Path, str], relative_path: str, command_id: str
-) -> None:
-    repo, base_sha = planner_repo
-    commit_file(repo, relative_path, "value = 1\n")
-
-    result = inspect(repo, base_sha)
-
-    assert command_id in result["required_command_ids"]
 
 
 @pytest.mark.parametrize(

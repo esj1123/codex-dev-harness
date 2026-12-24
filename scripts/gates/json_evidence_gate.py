@@ -19,17 +19,6 @@ BUNDLE_PATHS = [
     "audits/trace-event.schema.json",
 ]
 
-AGENT_QUALITY_SCHEMA_PATHS = [
-    "evals/agentic/schemas/agent-run.schema.json",
-    "evals/agentic/schemas/agent-run-v2.schema.json",
-    "evals/agentic/schemas/agent-role-profiles.schema.json",
-    "evals/agentic/schemas/agent-quality-baseline.schema.json",
-    "evals/agentic/schemas/failure-case.schema.json",
-]
-AGENT_QUALITY_POLICY_PATH = "docs/AGENT_QUALITY_STABILITY_POLICY.md"
-AGENT_QUALITY_BASELINE_PATH = "artifacts/agent-quality-baseline.json"
-AGENT_QUALITY_SUITE_PATH = "evals/agentic/suites/agentic-regression-v1.json"
-
 MARKER_PATHS = [
     "docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md",
     "STATUS.md",
@@ -82,46 +71,6 @@ EVAL_EVIDENCE_EXPECTED_PROPERTIES = EVAL_EVIDENCE_REQUIRED_FIELDS | {
     "cases_ref",
     "cases_sha256",
     "notes_or_failures_summary",
-}
-
-HERMES_PREFLIGHT_RECEIPT_REQUIRED_FIELDS = {
-    "preflight_evidence_status",
-    "preflight_output_mode",
-    "caller_schema_version",
-    "caller_mode",
-    "decision",
-    "side_effect_requested",
-    "guarded_command",
-    "would_run_git_push",
-    "performed_actions_empty",
-    "reason_code",
-    "stop_reasons",
-    "approval_ref_present",
-    "evidence_refs",
-    "output_capture",
-    "preflight_integration_status",
-}
-
-HERMES_PREFLIGHT_RECEIPT_EXPECTED_PROPERTIES = HERMES_PREFLIGHT_RECEIPT_REQUIRED_FIELDS | {
-    "hermes_result_summary",
-    "safe_task_summary",
-    "safety_notes",
-    "observed_head_commit",
-    "local_verify_run_id",
-    "local_verify_job_id",
-}
-
-HERMES_PREFLIGHT_TRACE_REQUIRED_FIELDS = {
-    "preflight_evidence_status",
-    "decision",
-    "reason_code",
-    "side_effect_requested",
-    "receipt_evidence_key",
-    "summary",
-}
-
-HERMES_PREFLIGHT_TRACE_EXPECTED_PROPERTIES = HERMES_PREFLIGHT_TRACE_REQUIRED_FIELDS | {
-    "observed_head_commit",
 }
 
 SENSITIVE_VALUE_PATTERNS = [
@@ -280,104 +229,7 @@ def check_eval_evidence_shape(schema: dict[str, Any]) -> list[str]:
     return findings
 
 
-def check_hermes_preflight_receipt_shape(schema: dict[str, Any]) -> list[str]:
-    relative = "audits/receipt-summary.schema.json"
-    findings: list[str] = []
-    top_required = set(schema.get("required", []))
-    if "hermes_git_push_preflight_evidence" in top_required:
-        findings.append(f"{relative} hermes_git_push_preflight_evidence must be optional, not required")
-
-    properties = schema.get("properties", {})
-    evidence = properties.get("hermes_git_push_preflight_evidence")
-    if not isinstance(evidence, dict):
-        return [f"{relative} missing optional hermes_git_push_preflight_evidence property"]
-
-    if evidence.get("type") != "object":
-        findings.append(f"{relative} hermes_git_push_preflight_evidence type must be object")
-    if evidence.get("additionalProperties") is not False:
-        findings.append(f"{relative} hermes_git_push_preflight_evidence must set additionalProperties to false")
-
-    required = set(evidence.get("required", []))
-    missing_required = sorted(HERMES_PREFLIGHT_RECEIPT_REQUIRED_FIELDS - required)
-    findings.extend(
-        f"{relative} hermes_git_push_preflight_evidence missing required field: {field}"
-        for field in missing_required
-    )
-
-    evidence_properties = evidence.get("properties", {})
-    if not isinstance(evidence_properties, dict):
-        findings.append(f"{relative} hermes_git_push_preflight_evidence must define properties")
-        return findings
-
-    missing_properties = sorted(HERMES_PREFLIGHT_RECEIPT_EXPECTED_PROPERTIES - set(evidence_properties))
-    findings.extend(
-        f"{relative} hermes_git_push_preflight_evidence missing property: {field}"
-        for field in missing_properties
-    )
-
-    if evidence_properties.get("evidence_refs", {}).get("items", {}).get("$ref") != "#/$defs/repo_relative_path":
-        findings.append(
-            f"{relative} hermes_git_push_preflight_evidence evidence_refs must reference repo_relative_path"
-        )
-    if evidence_properties.get("observed_head_commit", {}).get("$ref") != "#/$defs/commit_or_unknown":
-        findings.append(
-            f"{relative} hermes_git_push_preflight_evidence observed_head_commit must reference commit_or_unknown"
-        )
-
-    return findings
-
-
-def check_hermes_preflight_trace_ref_shape(schema: dict[str, Any]) -> list[str]:
-    relative = "audits/trace-event.schema.json"
-    findings: list[str] = []
-    top_required = set(schema.get("required", []))
-    if "hermes_git_push_preflight_evidence_ref" in top_required:
-        findings.append(f"{relative} hermes_git_push_preflight_evidence_ref must be optional, not required")
-
-    properties = schema.get("properties", {})
-    evidence_ref = properties.get("hermes_git_push_preflight_evidence_ref")
-    if not isinstance(evidence_ref, dict):
-        return [f"{relative} missing optional hermes_git_push_preflight_evidence_ref property"]
-
-    if evidence_ref.get("type") != "object":
-        findings.append(f"{relative} hermes_git_push_preflight_evidence_ref type must be object")
-    if evidence_ref.get("additionalProperties") is not False:
-        findings.append(f"{relative} hermes_git_push_preflight_evidence_ref must set additionalProperties to false")
-
-    required = set(evidence_ref.get("required", []))
-    missing_required = sorted(HERMES_PREFLIGHT_TRACE_REQUIRED_FIELDS - required)
-    findings.extend(
-        f"{relative} hermes_git_push_preflight_evidence_ref missing required field: {field}"
-        for field in missing_required
-    )
-
-    evidence_ref_properties = evidence_ref.get("properties", {})
-    if not isinstance(evidence_ref_properties, dict):
-        findings.append(f"{relative} hermes_git_push_preflight_evidence_ref must define properties")
-        return findings
-
-    missing_properties = sorted(HERMES_PREFLIGHT_TRACE_EXPECTED_PROPERTIES - set(evidence_ref_properties))
-    findings.extend(
-        f"{relative} hermes_git_push_preflight_evidence_ref missing property: {field}"
-        for field in missing_properties
-    )
-
-    receipt_key = evidence_ref_properties.get("receipt_evidence_key", {})
-    if receipt_key.get("const") != "hermes_git_push_preflight_evidence":
-        findings.append(
-            f"{relative} hermes_git_push_preflight_evidence_ref receipt_evidence_key must be hermes_git_push_preflight_evidence"
-        )
-    if evidence_ref_properties.get("observed_head_commit", {}).get("$ref") != "#/$defs/commit_or_unknown":
-        findings.append(
-            f"{relative} hermes_git_push_preflight_evidence_ref observed_head_commit must reference commit_or_unknown"
-        )
-
-    return findings
-
-
-def check_receipt_schema(
-    schema: dict[str, Any], *, include_held_hermes: bool
-) -> list[str]:
+def check_receipt_schema(schema: dict[str, Any]) -> list[str]:
     relative = "audits/receipt-summary.schema.json"
     required_fields = {
         "schema_version",
@@ -405,14 +257,10 @@ def check_receipt_schema(
     if evidence_kind.get("const") != "receipt_summary":
         findings.append(f"{relative} evidence_kind must be receipt_summary")
     findings.extend(check_eval_evidence_shape(schema))
-    if include_held_hermes:
-        findings.extend(check_hermes_preflight_receipt_shape(schema))
     return findings
 
 
-def check_trace_schema(
-    schema: dict[str, Any], *, include_held_hermes: bool
-) -> list[str]:
+def check_trace_schema(schema: dict[str, Any]) -> list[str]:
     relative = "audits/trace-event.schema.json"
     required_fields = {
         "schema_version",
@@ -437,114 +285,10 @@ def check_trace_schema(
     enum_values = set(payload_capture.get("enum", []))
     if not {"none", "redacted_summary_only"} <= enum_values:
         findings.append(f"{relative} payload_capture must allow none and redacted_summary_only")
-    if include_held_hermes:
-        findings.extend(check_hermes_preflight_trace_ref_shape(schema))
     return findings
 
 
-def check_agent_quality_bundle(repo_root: Path) -> list[str]:
-    if not (repo_root / AGENT_QUALITY_POLICY_PATH).is_file():
-        return []
-
-    findings: list[str] = []
-    expected_required = {
-        "agent-run.schema.json": {
-            "schema_version",
-            "run_id",
-            "task_id",
-            "trial_id",
-            "suite_id",
-            "fingerprint",
-            "execution",
-            "grading",
-            "metrics",
-        },
-        "agent-run-v2.schema.json": {
-            "schema_version",
-            "run_id",
-            "task_id",
-            "trial_id",
-            "suite_id",
-            "agent_profile",
-            "fingerprint",
-            "execution",
-            "repository",
-            "grading",
-            "metrics",
-        },
-        "agent-role-profiles.schema.json": {
-            "schema_version",
-            "profile_set_id",
-            "profiles",
-        },
-        "agent-quality-baseline.schema.json": {
-            "schema_version",
-            "baseline_id",
-            "status",
-            "decision",
-            "configuration_id",
-            "suite_manifest_hash",
-            "metrics",
-            "run_evidence_manifest",
-            "release_artifact",
-        },
-        "failure-case.schema.json": {
-            "schema_version",
-            "failure_id",
-            "state",
-            "safe_symptom_summary",
-            "minimal_synthetic_fixture_hash",
-        },
-    }
-    for relative in AGENT_QUALITY_SCHEMA_PATHS:
-        path = repo_root / relative
-        schema, error = load_json(path, repo_root)
-        if error:
-            findings.append(error)
-            continue
-        assert schema is not None
-        if schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
-            findings.append(f"{relative} must use JSON Schema draft 2020-12")
-        if schema.get("type") != "object" or schema.get("additionalProperties") is not False:
-            findings.append(f"{relative} must be a strict object schema")
-        required = set(schema.get("required", []))
-        missing = sorted(expected_required[path.name] - required)
-        if missing:
-            findings.append(f"{relative} missing required fields: {', '.join(missing)}")
-
-    baseline_path = repo_root / AGENT_QUALITY_BASELINE_PATH
-    if baseline_path.exists():
-        baseline, error = load_json(baseline_path, repo_root)
-        if error:
-            findings.append(error)
-        elif baseline is not None:
-            try:
-                from scripts.agent_quality_lib.adoption import validate_baseline_record
-
-                suite, suite_error = load_json(
-                    repo_root / AGENT_QUALITY_SUITE_PATH, repo_root
-                )
-                if suite_error or suite is None:
-                    findings.append(
-                        suite_error
-                        or f"{AGENT_QUALITY_SUITE_PATH} failed complete validation"
-                    )
-                else:
-                    validate_baseline_record(baseline, suite=suite)
-            except (ImportError, TypeError, ValueError) as exc:
-                findings.append(
-                    f"{AGENT_QUALITY_BASELINE_PATH} failed complete validation: "
-                    f"{type(exc).__name__}"
-                )
-    return findings
-
-
-def _run(
-    repo_root: Path,
-    *,
-    include_agent_quality: bool,
-    include_held_hermes: bool,
-) -> GateResult:
+def run(repo_root: Path) -> GateResult:
     marker_present = has_phase_marker(repo_root)
     present_paths = [relative for relative in BUNDLE_PATHS if (repo_root / relative).is_file()]
     missing_paths = [relative for relative in BUNDLE_PATHS if relative not in present_paths]
@@ -581,27 +325,9 @@ def _run(
             findings.append(error)
 
     if receipt_schema is not None:
-        findings.extend(
-            check_receipt_schema(
-                receipt_schema,
-                include_held_hermes=include_held_hermes,
-            )
-        )
+        findings.extend(check_receipt_schema(receipt_schema))
     if trace_schema is not None:
-        findings.extend(
-            check_trace_schema(
-                trace_schema,
-                include_held_hermes=include_held_hermes,
-            )
-        )
-    if include_agent_quality:
-        findings.extend(check_agent_quality_bundle(repo_root))
-        findings.extend(
-            check_no_sensitive_values(
-                repo_root,
-                [*AGENT_QUALITY_SCHEMA_PATHS, AGENT_QUALITY_BASELINE_PATH],
-            )
-        )
+        findings.extend(check_trace_schema(trace_schema))
 
     if findings:
         return GateResult("json_evidence_gate", False, findings)
@@ -609,29 +335,5 @@ def _run(
     return GateResult(
         "json_evidence_gate",
         True,
-        [
-            "JSON evidence policy, core schemas, and Agent Quality bundle validated"
-            if include_agent_quality
-            else "JSON evidence policy and core schemas validated"
-        ],
-    )
-
-
-def run_core(repo_root: Path) -> GateResult:
-    """Validate core JSON evidence without held Hermes or Agent Quality."""
-
-    return _run(
-        repo_root,
-        include_agent_quality=False,
-        include_held_hermes=False,
-    )
-
-
-def run(repo_root: Path) -> GateResult:
-    """Preserve full validation for standalone optional-surface callers."""
-
-    return _run(
-        repo_root,
-        include_agent_quality=True,
-        include_held_hermes=True,
+        ["JSON evidence policy and core schemas validated"],
     )

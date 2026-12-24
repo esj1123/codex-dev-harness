@@ -748,28 +748,9 @@ function Invoke-PythonStep {
     $script:NextStepIndex++
 }
 
-$RoutineHeldTestFiles = @(
-    "tests/test_local_rag_retriever.py"
-)
-
 $PytestArgs = @("-m", "pytest", "tests", "--durations=50", "-rs", "-p", "no:cacheprovider")
 if ($null -ne $PytestBaseTempPath) {
     $PytestArgs += @("--basetemp", $PytestBaseTempPath)
-}
-if ($Lane -eq "Routine") {
-    foreach ($heldTestFile in $RoutineHeldTestFiles) {
-        $heldTestPath = Join-Path $RepoRoot $heldTestFile
-        if (-not (Test-Path -LiteralPath $heldTestPath -PathType Leaf)) {
-            Stop-SetupFailure -ReasonCode "ROUTINE_INVENTORY_INVALID" -TextMessage "Routine held test file is missing: $heldTestFile"
-        }
-        $PytestArgs += @("--ignore", $heldTestFile)
-    }
-}
-elseif ($Lane -eq "Core") {
-    $PytestArgs += @(
-        "-m",
-        "not optional_local_rag"
-    )
 }
 
 if (-not $Json) {

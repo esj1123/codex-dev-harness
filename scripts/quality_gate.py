@@ -30,7 +30,7 @@ GATE_INVENTORY = (
     ("example_render_drift_gate", example_render_drift_gate, "run"),
     ("rendered_golden_content_gate", rendered_golden_content_gate, "run"),
     ("secret_scan_gate", secret_scan_gate, "run"),
-    ("json_evidence_gate", json_evidence_gate, "run_core"),
+    ("json_evidence_gate", json_evidence_gate, "run"),
 )
 
 

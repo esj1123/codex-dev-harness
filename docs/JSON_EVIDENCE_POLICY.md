@@ -53,12 +53,6 @@ canonicalize CRLF and CR to LF before SHA-256 hashing. This changes only
 line-ending treatment; it does not authorize JSON reserialization, compact
 serialization, schema changes, or regeneration of other evidence artifacts.
 
-`artifacts/agent-quality-baseline.json`, when separately approved and present,
-is non-release safe aggregate evidence. It is intentionally excluded from the
-five-entry release checksum surface. Its source trial envelopes and owner-held
-holdout fixtures remain ignored local evidence and must not be copied into the
-tracked artifact.
-
 JSON evidence must not use local absolute paths, raw transcripts, raw command
 logs, raw source bundles, or unredacted tool-call payloads.
 
@@ -76,56 +70,6 @@ eval evidence may also record the summary report path and SHA-256.
 These eval references do not run evals, generate reports by default, wire evals
 into `scripts/quality_gate.py`, add CI eval behavior, or create release-blocking
 semantics.
-
-Phase 7B local RAG implementation-contract evidence may describe future
-retrieval citations using repo-relative source paths, digest content hashes,
-safe summaries, and no-answer reasons. It must not store raw private corpus
-content, full retrieved documents, local absolute paths, secrets, live values,
-prompt transcripts, model outputs, or tool-call bodies.
-
-These retrieval evidence references do not implement retrieval, create indexes,
-generate corpus artifacts, add embeddings or vector storage, call external
-services, integrate MCP/Hermes, or authorize downstream work.
-
-Phase 7D retrieval receipt evidence alignment adds optional
-`retrieval_evidence` references to receipt summaries and optional
-`retrieval_evidence_ref` pointers to trace events. These fields may record
-retrieval status, sanitized query summaries, bounded source counts,
-repo-relative source paths, digest or volatile content hashes, safe citation
-summaries, no-answer reasons, safety notes, and commit identifiers.
-
-Stable digest citations must distinguish `stable_digest` references from
-`volatile_committed_head` references. Stable citations use digest
-`content_hash` values and the digest source-basis commit when known. Volatile
-current-authority citations use committed-HEAD content hashes and the observed
-HEAD commit. A volatile citation is not a digest refresh.
-
-These Phase 7D references do not generate receipt files, write audit logs,
-capture raw retriever output, run a query matrix, wire retrieval into
-`scripts/quality_gate.py` or CI, regenerate `artifacts/corpus-digest.json`,
-change retriever runtime behavior, create indexes, add embeddings or vector
-storage, call external services, integrate MCP/Hermes, or authorize downstream
-work.
-
-Phase 9Q Hermes git-push preflight schema alignment adds optional
-`hermes_git_push_preflight_evidence` references to receipt summaries and
-optional `hermes_git_push_preflight_evidence_ref` pointers to trace events.
-These fields may record selected fail-closed preflight fields such as
-`preflight_evidence_status`, `decision`, `side_effect_requested`, safe reason
-codes, repo-relative evidence references, booleans that confirm no git push
-would run and no actions were performed, reviewed commit identifiers, and
-reviewed Local Verify run/job identifiers.
-
-Trace events should continue to use `related_receipt_id` to point to
-`receipt_summary.receipt_id`; `hermes_git_push_preflight_evidence_ref` is a
-compact pointer to the receipt evidence key, not a transcript or stdout dump.
-
-These Phase 9Q references do not implement a writer, create receipt files,
-write trace files, write audit logs, persist preflight output, execute real
-`git push`, stage or commit files as evidence, wire Hermes preflight into
-`scripts/quality_gate.py` or CI, execute MCP tools, regenerate artifacts or
-digests, call external services, integrate AgentOps or memory, release
-automation, or authorize downstream work.
 
 Schema files must be plain JSON and parse with the Python standard library.
 The quality gate checks schema presence and core shape only. It is not a

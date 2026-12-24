@@ -97,7 +97,7 @@ meaning. The execution layers are:
   standalone eval, and the core quality gate;
 - Full pytest as an impact-required extended regression for pytest
   infrastructure, dependency locks, common validators, and unclassified paths;
-- other impact-required extras: checksum, corpus, render, or focused checks;
+- other impact-required extras: checksum, render, or focused checks;
 - the manual exact-SHA canonical Hosted verifier for approved
   `HOSTED_EXACT_SHA (V3)` evidence; and
 - the separate release-evidence export workflow, which is artifact transport
@@ -107,34 +107,11 @@ meaning. The execution layers are:
 planning. It selects commands but does not execute them or authenticate
 approval.
 
-## Agent Quality Plane
+## Evidence Plane
 
-Agent Quality Stability supplements deterministic repository checks with
-repeated agentic trials. It binds:
-
-- canonical suite and task definitions;
-- source and contract bases;
-- work-package and tool policy hashes;
-- model and environment fingerprint fields;
-- exact verifier contracts;
-- grader-bound invariant results;
-- owner-held holdout summaries; and
-- semantic review outcomes.
-
-Raw prompts, transcripts, model output, private inputs, and holdout fixtures are
-not tracked. Baseline creation is approval-gated and remains unavailable until
-all comparability and quality thresholds pass.
-
-## Evidence And Retrieval Plane
-
-The repository keeps JSON evidence schemas, release evidence, an exact approved
-corpus source set, a checkout-independent corpus digest, and a local read-only
-retriever. Evidence is identifier-first and bounded. Retrieval is advisory and
-cannot expand approval.
-
-Release checksums and the approved corpus digest are separate integrity
-surfaces. Regeneration requires an explicit write approval and a declared
-source basis.
+The repository keeps JSON evidence schemas and release evidence. Evidence is
+identifier-first and bounded. Regenerating release checksums requires explicit
+write approval and a declared source basis.
 
 ## Side-Effect Boundary
 

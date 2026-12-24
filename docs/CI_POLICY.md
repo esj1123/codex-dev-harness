@@ -55,14 +55,10 @@ installed workflow mirrors the `Core` command set: core pytest, the
 no-report standalone eval, all eight core quality gates, and three profile render
 dry-runs.
 
-The wrapper offers explicit local `Routine`, `Core`, and `Full` lanes. It is
-non-authoritative and excludes only the exact held test-file inventory for
-frozen Agent Quality and Local RAG plus held Hermes/MCP. The no-argument and
-release verification wrappers remain `Full`; Hosted Integration Verify runs
-`Core`. Routine PASS does not satisfy `LOCAL_INTEGRATION (V2)` or
+The wrapper offers explicit local `Routine`, `Core`, and `Full` lanes. All three
+currently run the complete test suite. The no-argument and release verification
+wrappers remain `Full`; Hosted Integration Verify runs `Core`. Routine PASS does not satisfy `LOCAL_INTEGRATION (V2)` or
 `HOSTED_EXACT_SHA (V3)` and cannot be used as release or promotion evidence.
-New tests remain in Routine unless the integration owner
-explicitly adds their exact path to the held inventory.
 
 Additional workflows, triggers, permissions, required-check policies, artifact
 upload, release verification CI, signing, tag movement, deployment, downstream
@@ -88,7 +84,7 @@ CI starts as a manual read-only workflow that only runs repository validation
 checks. Read-only describes repository authority and Git side effects, not a
 zero-write runner filesystem:
 
-- `python -m pytest tests -m "not optional_local_rag" --durations=50 -rs`
+- `python -m pytest tests --durations=50 -rs`
 - `python scripts/run_eval.py`
 - `python scripts/quality_gate.py`
 - `python scripts/render_template.py --config examples/python_cli_minimal/template.config.yml --target examples/python_cli_minimal --dry-run`
@@ -114,12 +110,6 @@ Release verification remains local-only unless separately approved and may use:
 The installed local verification workflow does not run release verification,
 generate an eval report, or upload artifacts in its default `verify` job. The
 separate explicit export job is the approved six-file, one-day exception.
-
-Agent-quality stability validation is also standalone, frozen, and manual. Local Verify
-does not execute agent trials, aggregate trial envelopes, compare model or
-prompt candidates, generate an agent-quality baseline, or promote failures.
-The core quality gate validates only the core JSON evidence bundle; optional
-Agent Quality bundle validation remains in the standalone `json_evidence_gate.run()` path.
 
 ## Minimum Branch Protection
 
@@ -150,9 +140,8 @@ CI must not introduce:
 - Eval quality-gate integration, automatic-trigger or additional eval CI
   execution, routine eval report generation, required-check semantics, or
   release-blocking eval policy.
-- Agent trial execution, agent-quality baseline generation, candidate adoption,
-  or failure promotion.
-- MCP tool server, Hermes sidecar, or downstream product integration behavior.
+- Agent trial execution, MCP tool servers, or downstream product integration
+  behavior.
 
 ## Verification Hygiene
 
@@ -182,13 +171,11 @@ the V2 core and impact-required extras. This CI policy owns only execution
 environment, workflow permissions, and remote side-effect boundaries.
 
 Feature and contract lanes do not run `LOCAL_INTEGRATION (V2)` or
-`HOSTED_EXACT_SHA (V3)` by default. After approved feature and digest commits
+`HOSTED_EXACT_SHA (V3)` by default. After approved feature commits
 are present, the integration owner selects one authoritative executor for the
 complete command set: local integration for V2, or the hosted exact-SHA gate
 for V3. A hosted V3 PASS discharges the included V2 scope without requiring the
-same Full command set to run locally first. Digest writes remain separately
-approval-gated; the read-only digest check runs on the final digest-containing
-source basis.
+same Full command set to run locally first.
 A feature package may therefore close at `FOCUSED_FEATURE (V1)`, while the
 integration owner must evaluate the complete base-to-tip diff and satisfy the
 impact planner's cumulative minimum tier. Prior feature V1 evidence never
@@ -200,12 +187,11 @@ substitutes for a required cumulative V2 run.
 observes the path diff between an approved base commit and a selected head,
 then reports the minimum V0-V2 machine tier, required command identifiers and their
 machine-readable argument-list contracts, plus integration-owner or
-digest/checksum/render escalation flags from
+checksum/render escalation flags from
 `docs/VERIFICATION_IMPACT_MAP.json`. Parameterized commands retain safe
 placeholders for the integration owner to resolve.
 
-The planner does not execute commands, cache results, write a corpus digest,
-dispatch `HOSTED_EXACT_SHA (V3)`, authenticate approval, or grant permission to run the checks it
+The planner does not execute commands, cache results, dispatch `HOSTED_EXACT_SHA (V3)`, authenticate approval, or grant permission to run the checks it
 names. An integration owner must still review the work-package contract and
 obtain every required side-effect approval.
 
@@ -216,4 +202,4 @@ should still record local verification evidence and known limitations.
 
 Artifact upload, release workflows, signing workflows, deployment workflows,
 and tag movement remain separate explicit release-publication decisions. The
-optional CI templates do not grant that approval.
+installed workflows do not grant that approval.

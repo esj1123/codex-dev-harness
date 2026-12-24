@@ -16,7 +16,7 @@ regeneration, packaging, tag, signing, upload, publication, or remote release.
 
 Include:
 
-- Root contract docs: `AGENTS.md`, `README.md`, `PRODUCT.md`, `MVP.md`, `ROADMAP.md`, `STATUS.md`, `ACCEPTANCE_TRACE.md`, `code_review.md`.
+- Root contract docs: `AGENTS.md`, `README.md`, `PRODUCT.md`, `MVP.md`, `STATUS.md`, `ACCEPTANCE_TRACE.md`.
 - `docs/`.
 - `templates/`.
 - `profiles/`.

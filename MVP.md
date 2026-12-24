@@ -13,9 +13,8 @@ release procedures separate from the default target-task workflow.
 - Clear repository purpose.
 - AI/Codex operating instructions.
 - Product and MVP contract.
-- Roadmap and status document.
+- Capability roadmap and status document.
 - Acceptance trace document.
-- Code review note.
 - Harness specification.
 - Profile matrix.
 - Safety policy.

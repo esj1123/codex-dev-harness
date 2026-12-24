@@ -78,9 +78,9 @@ self-checks unless their actual risk calls for independent review.
 
 Machine-readable work packages continue to use only `V0`, `V1`, `V2`, or
 `V3` in `verification_tier`. The semantic names make the trust claim explicit;
-they do not replace or migrate those enum values. Work-package schema versions,
-release provenance schemas, and Agent Quality run schemas are separate
-namespaces and do not imply a verification tier.
+they do not replace or migrate those enum values. Work-package schema versions
+and release provenance schemas are separate namespaces and do not imply a
+verification tier.
 
 Planner command IDs describe applicable checks, not a requirement to create a
 package. Pass `--package-selected` only for a task using a work package; only
@@ -90,10 +90,10 @@ mandatory for their own contract. Without a package, retain scope/base review,
 diff checks and impact-selected checks. For prose-only V1, `allowed_file_review`
 includes changed-content and applicable-link review; `focused_pytest` is added
 by executable/test rules, not by the V1 tier alone.
-JSON keys and command contracts are unchanged. Consumers use the returned
-applicable IDs; preflight is omitted without the flag even for older maps.
-The selected head still supplies its own map, so historical heads retain their
-historical path/test rules; the planner does not read uncommitted map edits.
+Consumers use the returned applicable IDs; preflight is omitted without the flag.
+The selected head supplies its own map, and the planner does not read
+uncommitted map edits. Maps committed at or before `8e4aa51` use an older key set
+and are rejected; to plan such a head, use the planner from that same commit.
 
 The tier identifier is not a product-version sequence. Verification work has
 four independent attributes: scope (`focused`, `integration`, or `extended`),
@@ -106,12 +106,11 @@ run. It adds hosted reproducibility and SHA binding; it does not add a product
 capability, release, publication, or deployment claim.
 
 The V2 core is always `core_pytest`, `standalone_eval`, and `quality_gate`.
-`full_pytest` remains the extended regression command and is added for pytest
-infrastructure, dependency-lock, common-validator, or unclassified-path
-changes.
-Checksum verification, corpus digest checking, and relevant render dry-runs are
-impact-required extras represented by `checksum_verify`,
-`corpus_digest_check`, and `render_dry_runs`. The advisory operational
+`full_pytest` is added for pytest infrastructure, dependency-lock,
+common-validator, or unclassified-path changes. No test is currently excluded
+from Core, so both IDs name the same suite and one run satisfies both.
+Checksum verification and relevant render dry-runs are impact-required extras
+represented by `checksum_verify` and `render_dry_runs`. The advisory operational
 projection in `docs/VERIFICATION_IMPACT_MAP.json` must remain synchronized with
 this contract but cannot override it, execute commands, or grant approval.
 A feature lane may close at `FOCUSED_FEATURE (V1)`, but acceptance into an
@@ -192,35 +191,20 @@ dry-runs in that order. It does not write rendered files and does not use
 `--force`. Tests and tools may still write runner-side temporary files;
 verification does not claim a zero-filesystem-write execution.
 
-The default lane remains `Full` for CLI compatibility and supplies the
-extended regression superset, including optional/held tests:
+The default lane remains `Full` for CLI compatibility:
 
 `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Full -PytestBaseTempRoot D:\Codex\_tmp`
 
-For faster, non-authoritative local feedback, select the explicit `Routine`
+For non-authoritative local feedback, select the explicit `Routine`
 lane:
 
 `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Routine -PytestBaseTempRoot D:\Codex\_tmp`
 
-`Routine` runs the same environment verification, standalone eval, core
-quality gate, and three render dry-runs. Its pytest step excludes only the
-exact test file declared in `$RoutineHeldTestFiles` for the frozen Local RAG
-surface. It does not
-exclude release planning, downstream validation, or other core tests. The
-declaration uses exact file paths rather than filename patterns, so a new test
-is included in both lanes unless the integration owner explicitly adds it to
-the held list. A missing declared held file fails closed instead of silently
-changing Routine coverage.
-
-
-Collection policy in `tests/conftest.py` applies the `optional_local_rag`
-marker registered in `pytest.ini`; Core runs every unmarked test. Agent Quality
-and Hermes/MCP remain held without a dedicated pytest suite; reopening either
-requires tests written for its new scope. Routine ignores the same single held
-file, and Full collects everything. Hosted Core has a 15-minute overall target and
-local Routine has a 5-minute target. The first optimization response to a miss
-is review of `--durations=50` fixture and Git-subprocess costs; deterministic
-sharding is considered only if hosted Core still exceeds 15 minutes.
+All three lanes run the same steps over the complete test suite; nothing is held
+out or marked optional. The lane name records which evidence the run is for.
+Hosted Core has a 15-minute overall target. The first response to a miss is
+review of `--durations=50` fixture and Git-subprocess costs; deterministic
+sharding is considered only if hosted Core still exceeds it.
 
 Routine PASS is local feedback, not standalone `LOCAL_INTEGRATION (V2)`,
 release, or promotion evidence. For a hosted integration package, Routine may
@@ -263,7 +247,7 @@ The workflow is manual-only through `workflow_dispatch` and uses
 `expected_sha`; checkout uses that ref and asserts the observed HEAD before
 running checks. It mirrors the non-release local verification subset:
 
-- `python -m pytest tests -m "not optional_local_rag" --durations=50 -rs`
+- `python -m pytest tests --durations=50 -rs`
 - `python scripts/run_eval.py`
 - `python scripts/quality_gate.py`
 - `python scripts/render_template.py --config examples/python_cli_minimal/template.config.yml --target examples/python_cli_minimal --dry-run`
@@ -290,8 +274,7 @@ workflow run. It does not create a required check or release-blocking policy.
 
 The workflow does not run release verification, generate release or eval report
 artifacts, upload artifacts, publish releases, sign artifacts, move tags,
-deploy, check out downstream repositories, run RAG/index tooling, run audit
-automation, run MCP/Hermes code, or perform live-write behavior.
+deploy, check out downstream repositories, run audit automation, or perform live-write behavior.
 
 The separately installed `.github/workflows/release-evidence-export.yml`
 workflow owns the approval-gated transient export path. It uses the same
@@ -484,70 +467,7 @@ required-check policy, report-producing in CI, or part of
 `scripts/quality_gate.py` unless a separate task explicitly approves that
 integration.
 
-## Approved Corpus Digest Planning Flow
-
-Phase 6 approved corpus digest planning is documented in:
-
-`docs/APPROVED_CORPUS_DIGEST_PLAN.md`
-
-The plan defines candidate corpus classes, forbidden corpus, required metadata,
-risk labels, digest/hash policy, redaction and encoding checks, source path
-rules, `08_Study` limits, and RSID/downstream evidence limits before any local
-RAG work.
-
-Planning tasks for this phase must verify that no digest artifact, `corpus/`,
-`retrieval/`, `index/`, embeddings, vector database, external RAG service, CI
-integration, quality-gate integration, audit automation, MCP/Hermes
-implementation, release automation, artifact regeneration, downstream edit, or
-eval report generation occurred unless a separate task explicitly approves it.
-
-If a digest artifact is not generated, report it as `NOT RUN` or `not
-generated`. Do not imply digest generation or retrieval verification passed.
-
-## Approved Corpus Digest Check Flow
-
-While Local RAG is frozen, changing a corpus source document alone does not
-require a digest check. Checks remain required for changes to the digest,
-approved source set, generator or retriever (including their tests), and before
-actually reusing the corpus even when no Git paths changed. This exemption does
-not make a stale digest current: report stale entries honestly and do not use
-them as current evidence or refresh the digest without separate authorization.
-
-Safe check-only command:
-
-`python scripts/generate_corpus_digest.py --check --json`
-
-This command checks the current `artifacts/corpus-digest.json` and its
-digest-listed source files. It must not modify `artifacts/corpus-digest.json`,
-create corpus artifacts, expand the allow-list, create `corpus/`,
-`retrieval/`, or `index/`, or run release verification.
-
-Do not run `--write` in a boundary-hardening or review-only task. Write mode is
-guarded but requires a future separately approved Phase 6G digest refresh task
-that explicitly names artifact write permission, approval reference,
-source-basis expectations, post-write JSON validation, safety scan, full local
-verification, retention, and commit decision.
-
-Release verification and artifact checksum regeneration are not part of the
-check command.
-
-## Local RAG Design Planning Flow
-
-Phase 7A local RAG design is documented in:
-
-`docs/LOCAL_RAG_DESIGN.md`
-
-The design defines a future local-only, read-only lexical retriever over
-`artifacts/corpus-digest.json` and digest-listed repo-owned source files. It is
-planning-only and advisory. It does not implement RAG, retrieval, indexing,
-embeddings, vector storage, external service calls, CI integration,
-quality-gate integration, audit automation, MCP/Hermes work, release
-automation, downstream edits, or digest regeneration.
-
-Verification for Phase 7A documentation tasks must confirm that changed files
-stay within the approved documentation scope, no generated corpus artifact is
-created, no digest artifact is regenerated, and no `corpus/`, `retrieval/`, or
-`index/` folder is created.
+## Quality Gate Contents
 
 The quality gate includes:
 - Documentation presence.
@@ -559,10 +479,8 @@ The quality gate includes:
 - Secret/private-pattern scan.
 - Core JSON evidence validation.
 
-Agent Quality bundle validation remains in the full standalone
-`json_evidence_gate.run()` path. Release
-checksums remain in `generate_checksums.py --verify` and the release wrapper;
-neither surface is part of the default core quality gate.
+Release checksums remain in `generate_checksums.py --verify` and the release
+wrapper, outside the default core quality gate.
 
 ## Render Dry-Run Checks
 
