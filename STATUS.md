@@ -15,21 +15,25 @@ Those records are completed observations, not self-updating local or remote refs
 
 ## NOW
 
-Current work: `ENGINEERING PILOT FOLLOW-UP` (2026-10-07).
+Current work: `ENGINEERING PILOT FOLLOW-UP` (reviewed 2026-12-24).
 
-Local `main` at `da6ae23` is one commit ahead of its recorded upstream
-tracking ref `0c1a3e2` as observed on 2026-10-07. No remote fetch or push was
+Local `main` was at `cee9b4c`, one commit ahead of its recorded upstream
+tracking ref `79eca71`, as observed on 2026-12-24. No remote fetch or push was
 performed for this observation; it does not establish the live remote state.
 
-Commit `da6ae23` adds Cross-Agent Review guidance in
-[PROMPT_PATTERNS](docs/PROMPT_PATTERNS.md), including scoped sharing,
-writer-lock handling and evidence-bound review. The design repository's
-`0fd025c` commit was inspected read-only: it connects local AGENTS/README
-guidance to the Harness and ignores run output. This is a local guidance
-connection, not evidence of a new design execution, acceptance or release.
-Comparative utility remains NOT_MEASURED.
+Changes since the previous update:
 
-The read-only corpus digest check at `da6ae23` found 8 stale sources out of
+- `f6a549e` relaxes the pre-edit checklist and merges reporting rules in AGENTS.
+- `79eca71` verifies ownership before cleaning successful test and eval runs.
+- `cee9b4c` binds closeout evidence to revisions and separates historical
+  records from staging copies.
+
+The Cross-Agent Review guidance added in `da6ae23` remains in
+[PROMPT_PATTERNS](docs/PROMPT_PATTERNS.md). The design repository's `0fd025c`
+connection to it is local guidance, not evidence of a new design execution,
+acceptance or release. Comparative utility remains NOT_MEASURED.
+
+The read-only corpus digest check on 2026-12-24 found 8 stale sources out of
 34 (26 valid), with no missing, malformed, unsafe or invalid-UTF-8 sources.
 The recorded digest basis remains `aaf38ee`. With Local RAG frozen,
 source-document changes alone do not require a digest check under
@@ -68,7 +72,7 @@ Push remains a separate user decision.
 | Core template harness | `READY` | Core docs, templates, examples, tests, and local verification are supported. |
 | Renderer apply | `READY` | No-flag and `--dry-run` are previews; writes require explicit `--apply`. |
 | Release generator code | `HARDENED` | Clean-HEAD Git-blob lineage, hash-locked SBOM inputs, non-circular provenance/checksums, and physical output-path controls are implemented. |
-| Tracked release bundle | `CURRENT / LOCAL RELEASE / GITHUB-VERIFIED / TRANSIENT CI EXPORT / NOT PUBLISHED` | The six-file bundle was generated from its exact source basis by approved manual export, independently validated after download, and committed for local Git use. No remote release or publication is claimed. |
+| Tracked release bundle | `CURRENT / LOCAL RELEASE / GITHUB-VERIFIED / TRANSIENT CI EXPORT / NOT PUBLISHED` | Latest tracked bundle, bound to source basis `099ab9f` (2026-08-14); it does not cover later commits. The six files were generated from that exact basis by approved manual export, independently validated after download, and committed for local Git use. No remote release or publication is claimed. |
 | Manual GitHub release-evidence export | `IMPLEMENTED / APPROVAL-GATED / COMPLETED` | Bounded one-day transport completed for the recorded source basis. Workflow run IDs stay in task closeout evidence. |
 | External control-plane packages | `HARDENED / EXTERNAL CONTROL-PLANE ROOT VALIDATED` | Optional `--package-root` passed same-root, physical-safety, identity-drift, and downstream read-only acceptance. No new capability, approval, downstream remote action, or schema migration is granted. |
 | Read-only environment diagnostic | `IMPLEMENTED / EXACT-SHA LOCALLY VERIFIED / LOCALLY ADOPTED` | Safe JSON diagnostics install nothing, persist no path, execute no verification suite, and perform no target behavior. Hosted evidence is separate. |

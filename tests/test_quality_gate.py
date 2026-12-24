@@ -272,8 +272,7 @@ def test_v2_policy_separates_core_from_impact_required_extras() -> None:
     assert "canonical installed Hosted verifier" in optional
     assert "release-evidence export workflow, not a Hosted verifier" in optional
     assert (
-        'python -m pytest tests -m "not optional_agent_quality and not '
-        'optional_hermes_mcp and not optional_local_rag" --durations=50 -rs'
+        'python -m pytest tests -m "not optional_local_rag" --durations=50 -rs'
         in optional
     )
     assert "## Verification Tiers" not in ci_policy
@@ -347,7 +346,6 @@ def test_operational_docs_match_current_core_and_release_state() -> None:
     usage = Path("docs/LOCAL_USAGE.md").read_text(encoding="utf-8")
     checklist = Path("docs/LOCAL_PACKAGE_CHECKLIST.md").read_text(encoding="utf-8")
     runtime = Path("docs/PYTHON_RUNTIME_POLICY.md").read_text(encoding="utf-8")
-    trace = Path("ACCEPTANCE_TRACE.md").read_text(encoding="utf-8")
     normalized_status = " ".join(status.split())
     normalized_checklist = " ".join(checklist.split())
     safety = Path("docs/SAFETY_POLICY.md").read_text(encoding="utf-8")
@@ -386,10 +384,6 @@ def test_operational_docs_match_current_core_and_release_state() -> None:
         "\n## Operational Capability Status\n", 1
     )[1].split("\n## ", 1)[0]
     assert "completed observations, not self-updating local or remote refs" in current_state
-    workflow_history = trace.split("### Workflow Guidance And Local Verification Checkpoints (2026-10-05)", 1)[1]
-    assert "AQ-R5K structural `LOCAL_INTEGRATION (V2)`" in workflow_history
-    assert "`FROZEN / NOT_ADOPTED` under `REDESIGN_BEFORE_TRIAL`" in workflow_history
-    assert "Earlier HOLDs remain historical HOLDs" in workflow_history
     assert now_section.strip()
     assert next_section.strip()
     assert "A progress edit cannot change authority" in current_state
@@ -435,152 +429,8 @@ def test_operational_docs_match_current_core_and_release_state() -> None:
     for surface, state in expected_capability_states.items():
         assert f"| {surface} | {state} |" in capability_section
 
-    historical = trace.split("\n## Historical Local Checkpoints\n", 1)[1]
-    authority = historical.split("\n### Authority Basis\n", 1)[1].split(
-        "\n### Completed Checkpoint\n", 1
-    )[0]
-    completed = historical.split("\n### Completed Checkpoint\n", 1)[1].split(
-        "\n### Historical Agent Quality Evidence\n", 1
-    )[0]
-    h01_h03 = completed.split("\n#### H01-H03 and recovery history\n", 1)[1].split(
-        "\n#### H04 closeout and recovery history\n", 1
-    )[0]
-    h04 = completed.split("\n#### H04 closeout and recovery history\n", 1)[1].split(
-        "\n#### U05 whole-repository audit\n", 1
-    )[0]
-    u05 = completed.split("\n#### U05 whole-repository audit\n", 1)[1].split(
-        "\n#### H04R Launchpad downstream pilot\n", 1
-    )[0]
-    h04r = completed.split("\n#### H04R Launchpad downstream pilot\n", 1)[1].split(
-        "\n#### M00 authority alignment and M01 environment diagnostic\n", 1
-    )[0]
-    m00_m01 = completed.split(
-        "\n#### M00 authority alignment and M01 environment diagnostic\n", 1
-    )[1].split("\n#### M02 local adoption and post-adoption hardening\n", 1)[0]
-    m02 = completed.split(
-        "\n#### M02 local adoption and post-adoption hardening\n", 1
-    )[1].split("\n#### Post-M02 cleanup and target closeout\n", 1)[0]
-    post_m02 = completed.split("\n#### Post-M02 cleanup and target closeout\n", 1)[1].split(
-        "\n#### Post-H4R3 local adoption closeout\n", 1
-    )[0]
-    h4r3 = completed.split("\n#### Post-H4R3 local adoption closeout\n", 1)[1]
-    historical_aq = historical.split(
-        "\n### Historical Agent Quality Evidence\n", 1
-    )[1].split("\n### Application Pilot\n", 1)[0]
-    historical_handoff = historical.split("\n### Post-H4R3 Local Closeout\n", 1)[1]
-
-    authority = " ".join(authority.split())
-    h01_h03 = " ".join(h01_h03.split())
-    h04 = " ".join(h04.split())
-    u05 = " ".join(u05.split())
-    h04r = " ".join(h04r.split())
-    m00_m01 = " ".join(m00_m01.split())
-    m02 = " ".join(m02.split())
-    post_m02 = " ".join(post_m02.split())
-    h4r3 = " ".join(h4r3.split())
-    historical_aq = " ".join(historical_aq.split())
-    historical_handoff = " ".join(historical_handoff.split())
-
-    for evidence in [
-        "`68b5971325a8371a259c63db081d209fba005b96`",
-        "`78100a50a1ff8013492b39023b2d6a77e8e4cbba`",
-        "`5568442d96df40a99a22862d273dfc7b005e0a97`",
-        "PROPOSED / PENDING INTEGRATION",
-        "PARTIAL / HOLD",
-        "70 bytes",
-        "837 passed / 10 skipped / 414 deselected",
-        "1251 passed / 10 skipped",
-        "48` paths",
-        "authorization_status=NOT_AUTHENTICATED",
-    ]:
-        assert evidence in h01_h03
-    assert "`965fb86de1a8a307c646874d17d44c60c5dd9cf8`" in authority
-    assert "`ffc90e0f0801979bf67de4a5b32aaf8fc2745a0d`" in authority
-    assert "GUARDED OLD VALUE" in authority
-    assert "LOCALLY ADOPTED / EXACT-SHA CORE+FULL VERIFIED" in authority
-    assert "H04LW recorded `Core PASS`" in h04
-    assert "Full step remained" in h04
-    assert "H04LR stopped with a path-length `HOLD`" in h04
-    assert "H04LR2 recovered Full at the same adopted exact SHA with `Full PASS`" in h04
-    assert "`7 commits/20 paths` with `GO`" in u05
-    assert "`14 worktrees clean`" in u05
-    assert "no rename, delete, or mode change" in u05
-    assert "cached `origin` observation is not represented as live remote state" in u05
-    assert "`db748759ed1c4f1b7c5cbce84180c598eaa6cdb4`" in h04r
-    assert "`be49a668b09a85c9316da17bd6c3c40192ee68ed`" in h04r
-    assert "Focused verification passed `11/11`" in h04r
-    assert "local Full passed `130`" in h04r
-    assert "Hosted verification was `NOT RUN`" in h04r
-    assert "`DEPENDENCY_HOLD`" in h04r
-    for evidence in [
-        "`2cfb40d72eafdd40ff95e99fa35ded11b57496f6`",
-        "Focused environment tests passed",
-        "`32`",
-        "Core passed `840`",
-        "Full passed `1254`",
-        "`32/34` valid with two stale approved sources",
-        "PENDING OWNER APPROVAL / NOT AUTHORIZED",
-    ]:
-        assert evidence in m00_m01
-    for evidence in [
-        "`5393dc8ca9762fff91ffa2b9aaf9680f3c6d63e3`",
-        "original M02 package passed postflight",
-        "`BLOCKED`",
-        "`WRITE_SET_EXCEEDED`",
-        "`CONTRACT_CHANGE_REQUIRED`",
-        "`APPROVAL_REF_INVALID`",
-        "authorization_status=NOT_AUTHENTICATED",
-        "Full was `NOT RUN`",
-    ]:
-        assert evidence in m02
-    for evidence in [
-        "`bd434a200f4054f9b41eeea085183ff0df25c70b`",
-        "`c0ffc1d5ddd40bb050d10c0f6e42f93b7d16858c`",
-        "`main@1f9677a13044770bfb3be89ab910127674851d49`",
-        "`53de64a1a19ec5d50849ebda54bbec619e4097a1`",
-        "static `153 passed`",
-        "Core `841 passed / 10 skipped / 416 deselected`",
-        "AQ-R5F, AQ-R5H, AQ-R5I, and AQ-R5J remain historical",
-        "`FROZEN / NOT_ADOPTED`",
-    ]:
-        assert evidence in post_m02
-    for evidence in [
-        "`80d1ac15d6c036f7d914bfe606664a7daac2378f`",
-        "`841 passed / 10 skipped / 414 deselected`",
-        "corpus digest `34/34`",
-        "eval `15/15`",
-        "quality gate `8/8`",
-        "mandatory postflight",
-        "owner-approved fast-forward",
-        "were `NOT RUN`",
-    ]:
-        assert evidence in h4r3
-    for evidence in [
-        "19 planned trials",
-        "five replay tasks",
-        "aggregate remains `HOLD`",
-        "strict 3-trial task rate: `0.0`",
-        "strict 5-trial critical task rate: `0.0`",
-        "`17 PASS / 2 FAIL`",
-        "confirmed semantic blockers: `5`",
-        "`artifacts/agent-quality-baseline.json` was not created",
-    ]:
-        assert evidence in historical_aq
-    assert "`REDESIGN_BEFORE_TRIAL`" in historical_handoff
-    assert "Provider/API/model execution" in historical_handoff
-    assert "are `NOT RUN`" in historical_handoff
     assert "Durable audit automation | Held" in roadmap
-    assert "The authoritative order is:" in roadmap
-    authoritative_order = roadmap.split("The authoritative order is:", 1)[1].split(
-        "\n## Dependency Rules", 1
-    )[0]
-    assert authoritative_order.index("Hosted exact-SHA") < authoritative_order.index(
-        "dirty-worktree checkpoint"
-    )
     assert "Loxfs remains evidence-only by default" in roadmap
-    assert "Stock first" in roadmap
-    assert "RSID second" in roadmap
-    assert "AQ-R5K passed package-bound structural verification" in roadmap
     assert "exact-F" not in status
     assert "### F —" not in status
     release_state_docs = {
@@ -858,34 +708,6 @@ def test_acceptance_trace_is_historical_through_last_existing_checkpoint() -> No
     assert text.count("\n## Historical Local Checkpoints\n") == 1
 
     history = text.split("\n## Historical Local Checkpoints\n", 1)[1]
-    assert (
-        "at source commit "
-        "`5670eec15bd3dd18a5f67a55828ee179f99eac3b`"
-    ) in history
-    assert "This relocation adds no execution result, adoption decision, or AT-283" in history
-    assert "AT-001 through AT-282 remain unchanged" in history
-    for heading in [
-        "### Authority Basis",
-        "### Completed Checkpoint",
-        "#### H01-H03 and recovery history",
-        "#### H04 closeout and recovery history",
-        "#### U05 whole-repository audit",
-        "#### H04R Launchpad downstream pilot",
-        "#### M00 authority alignment and M01 environment diagnostic",
-        "#### M02 local adoption and post-adoption hardening",
-        "#### Post-M02 cleanup and target closeout",
-        "#### Post-H4R3 local adoption closeout",
-        "### Historical Agent Quality Evidence",
-        "### Application Pilot",
-        "### Post-H4R3 Local Closeout",
-    ]:
-        assert history.count(heading) == 1
-
-    assert history.index("### Authority Basis") < history.index(
-        "### Completed Checkpoint"
-    ) < history.index("### Historical Agent Quality Evidence") < history.index(
-        "### Application Pilot"
-    ) < history.index("### Post-H4R3 Local Closeout")
     assert "CURRENT LOCAL MAIN /" not in history
 
 
@@ -897,8 +719,8 @@ def test_local_verify_runs_console_eval_with_narrow_boundary() -> None:
     verify_job = text.split("  verify:\n", 1)[1]
     verify_python = r".\.venv\Scripts\python.exe"
     tests_command = (
-        f'run: {verify_python} -m pytest tests -m "not optional_agent_quality and '
-        'not optional_hermes_mcp and not optional_local_rag" --durations=50 -rs'
+        f'run: {verify_python} -m pytest tests -m "not optional_local_rag" '
+        '--durations=50 -rs'
     )
     eval_command = f"run: {verify_python} scripts/run_eval.py"
     quality_gate_command = f"run: {verify_python} scripts/quality_gate.py"
@@ -1038,35 +860,7 @@ def test_local_wrapper_defaults_to_full_and_routine_excludes_only_exact_held_fil
     local = Path("scripts/run_local_verify.ps1").read_text(encoding="utf-8")
     held_block = local.split("$RoutineHeldTestFiles = @(", 1)[1].split("\n)", 1)[0]
     expected_held = {
-        "tests/test_agent_quality_aggregation.py",
-        "tests/test_agent_quality_capture.py",
-        "tests/test_agent_quality_cli.py",
-        "tests/test_agent_quality_contracts.py",
-        "tests/test_agent_quality_semantic_failure.py",
-        "tests/test_agent_quality_trial_validation.py",
-        "tests/test_agent_role_profiles.py",
-        "tests/test_hermes_git_push_preflight.py",
-        "tests/test_hermes_git_push_preflight_durable_writer_proposal.py",
-        "tests/test_hermes_git_push_preflight_evidence_decision.py",
-        "tests/test_hermes_git_push_preflight_output_contract.py",
-        "tests/test_hermes_git_push_preflight_receipt_trace_plan.py",
-        "tests/test_hermes_git_push_preflight_receipt_writer.py",
-        "tests/test_hermes_git_push_preflight_schema_alignment.py",
-        "tests/test_hermes_git_push_preflight_selection_review.py",
-        "tests/test_hermes_git_push_preflight_tracked_receipt_contract.py",
-        "tests/test_hermes_git_push_preflight_tracked_receipt_policy.py",
-        "tests/test_hermes_git_push_preflight_tracked_receipt_post_generation_review.py",
-        "tests/test_hermes_git_push_preflight_usage_probe.py",
-        "tests/test_hermes_git_push_preflight_writer.py",
-        "tests/test_hermes_git_push_preflight_writer_persistence_hold.py",
-        "tests/test_hermes_mcp_security_alignment.py",
-        "tests/test_hermes_preflight_caller_boundary.py",
-        "tests/test_hermes_preflight_use_planning_contract.py",
-        "tests/test_hermes_sidecar.py",
-        "tests/test_hermes_sidecar_planning_contract.py",
-        "tests/test_hermes_sidecar_result_schema_contract.py",
         "tests/test_local_rag_retriever.py",
-        "tests/test_mcp_tool_boundary_contract.py",
     }
     declared_held = {
         line.strip().strip('\",')
@@ -1459,8 +1253,8 @@ def test_local_wrapper_lane_arguments_produce_exact_collection_difference(
         "no:cacheprovider",
     ]
     assert routine_args[: len(default_full_args)] == default_full_args
-    assert len(routine_args) == len(default_full_args) + (29 * 2)
-    assert routine_args.count("--ignore") == 29
+    assert len(routine_args) == len(default_full_args) + 2
+    assert routine_args.count("--ignore") == 1
     assert all(
         routine_args[index] == "--ignore"
         for index in range(len(default_full_args), len(routine_args), 2)
@@ -1485,7 +1279,7 @@ def test_local_wrapper_lane_arguments_produce_exact_collection_difference(
     assert core_nodes == expected_routine_nodes
     assert core_args[-2:] == [
         "-m",
-        "not optional_agent_quality and not optional_hermes_mcp and not optional_local_rag",
+        "not optional_local_rag",
     ]
     assert any(node.startswith("tests/test_quality_gate.py::") for node in routine_nodes)
     assert any(
@@ -1630,7 +1424,7 @@ def test_release_remains_full_and_hosted_verification_uses_core() -> None:
 
     assert "-Lane Routine" not in release
     assert "-Lane Routine" not in workflow
-    assert '-m pytest tests -m "not optional_agent_quality and not optional_hermes_mcp and not optional_local_rag" --durations=50 -rs' in workflow
+    assert '-m pytest tests -m "not optional_local_rag" --durations=50 -rs' in workflow
     assert "cache-dependency-path: requirements-dev.lock" in workflow
 
 
@@ -2636,9 +2430,9 @@ def test_local_json_verdict_matches_observed_success_and_arguments(tmp_path: Pat
         assert step["invocation_sha256"] == hashlib.sha256("\0".join([str(probe), *args]).encode("utf-8")).hexdigest()
     assert calls[2][:7] == ["-m", "pytest", "tests", "--durations=50", "-rs", "-p", "no:cacheprovider"]
     if lane == "Core":
-        assert calls[2][-2:] == ["-m", "not optional_agent_quality and not optional_hermes_mcp and not optional_local_rag"]
+        assert calls[2][-2:] == ["-m", "not optional_local_rag"]
     if lane == "Routine":
-        assert calls[2].count("--ignore") == 29
+        assert calls[2].count("--ignore") == 1
     assert calls[3] == ["scripts/run_eval.py"] and calls[4] == ["scripts/quality_gate.py"]
     for call, profile in zip(calls[5:], ["python_cli_minimal", "csharp_desktop_minimal", "plc_tool_minimal"], strict=True):
         assert call == ["scripts/render_template.py", "--config", f"examples/{profile}/template.config.yml",

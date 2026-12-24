@@ -1,4 +1,5 @@
 /local/
+/.mixdog/
 /.pytest_cache/
 /.venv/
 /venv/

@@ -29,24 +29,8 @@ POSIX_ALLOWED_SKIPS = {
 }
 
 
-OPTIONAL_AGENT_QUALITY_TEST_FILES = {
-    "test_agent_quality_aggregation.py",
-    "test_agent_quality_capture.py",
-    "test_agent_quality_cli.py",
-    "test_agent_quality_contracts.py",
-    "test_agent_quality_semantic_failure.py",
-    "test_agent_quality_trial_validation.py",
-    "test_agent_role_profiles.py",
-}
-
-
 def _optional_marker_for_test(path: Path) -> str | None:
-    name = path.name
-    if name in OPTIONAL_AGENT_QUALITY_TEST_FILES:
-        return "optional_agent_quality"
-    if name.startswith(("test_hermes_", "test_mcp_")):
-        return "optional_hermes_mcp"
-    if name == "test_local_rag_retriever.py":
+    if path.name == "test_local_rag_retriever.py":
         return "optional_local_rag"
     return None
 

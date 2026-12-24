@@ -749,35 +749,7 @@ function Invoke-PythonStep {
 }
 
 $RoutineHeldTestFiles = @(
-    "tests/test_agent_quality_aggregation.py",
-    "tests/test_agent_quality_capture.py",
-    "tests/test_agent_quality_cli.py",
-    "tests/test_agent_quality_contracts.py",
-    "tests/test_agent_quality_semantic_failure.py",
-    "tests/test_agent_quality_trial_validation.py",
-    "tests/test_agent_role_profiles.py",
-    "tests/test_hermes_git_push_preflight.py",
-    "tests/test_hermes_git_push_preflight_durable_writer_proposal.py",
-    "tests/test_hermes_git_push_preflight_evidence_decision.py",
-    "tests/test_hermes_git_push_preflight_output_contract.py",
-    "tests/test_hermes_git_push_preflight_receipt_trace_plan.py",
-    "tests/test_hermes_git_push_preflight_receipt_writer.py",
-    "tests/test_hermes_git_push_preflight_schema_alignment.py",
-    "tests/test_hermes_git_push_preflight_selection_review.py",
-    "tests/test_hermes_git_push_preflight_tracked_receipt_contract.py",
-    "tests/test_hermes_git_push_preflight_tracked_receipt_policy.py",
-    "tests/test_hermes_git_push_preflight_tracked_receipt_post_generation_review.py",
-    "tests/test_hermes_git_push_preflight_usage_probe.py",
-    "tests/test_hermes_git_push_preflight_writer.py",
-    "tests/test_hermes_git_push_preflight_writer_persistence_hold.py",
-    "tests/test_hermes_mcp_security_alignment.py",
-    "tests/test_hermes_preflight_caller_boundary.py",
-    "tests/test_hermes_preflight_use_planning_contract.py",
-    "tests/test_hermes_sidecar.py",
-    "tests/test_hermes_sidecar_planning_contract.py",
-    "tests/test_hermes_sidecar_result_schema_contract.py",
-    "tests/test_local_rag_retriever.py",
-    "tests/test_mcp_tool_boundary_contract.py"
+    "tests/test_local_rag_retriever.py"
 )
 
 $PytestArgs = @("-m", "pytest", "tests", "--durations=50", "-rs", "-p", "no:cacheprovider")
@@ -796,7 +768,7 @@ if ($Lane -eq "Routine") {
 elseif ($Lane -eq "Core") {
     $PytestArgs += @(
         "-m",
-        "not optional_agent_quality and not optional_hermes_mcp and not optional_local_rag"
+        "not optional_local_rag"
     )
 }
 

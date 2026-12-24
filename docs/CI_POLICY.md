@@ -88,7 +88,7 @@ CI starts as a manual read-only workflow that only runs repository validation
 checks. Read-only describes repository authority and Git side effects, not a
 zero-write runner filesystem:
 
-- `python -m pytest tests -m "not optional_agent_quality and not optional_hermes_mcp and not optional_local_rag" --durations=50 -rs`
+- `python -m pytest tests -m "not optional_local_rag" --durations=50 -rs`
 - `python scripts/run_eval.py`
 - `python scripts/quality_gate.py`
 - `python scripts/render_template.py --config examples/python_cli_minimal/template.config.yml --target examples/python_cli_minimal --dry-run`
@@ -101,7 +101,7 @@ uses exact hosted Windows Python `3.12.10`. setup-python caches pip downloads
 using `requirements-dev.lock` as the cache key source.
 `LOCAL_INTEGRATION (V2)` and `HOSTED_EXACT_SHA (V3)` both remain on Python 3.12 and use the same locked
 development dependencies. Core is the V2 default, while `full_pytest` is
-added for optional capability, pytest-infrastructure, dependency-lock,
+added for pytest-infrastructure, dependency-lock,
 common-validator, and unclassified-path changes. Both local and hosted
 verification clear ambient pytest and Python-path options,
 disable third-party pytest plugin autoload, and report slow-test durations and
@@ -119,7 +119,7 @@ Agent-quality stability validation is also standalone, frozen, and manual. Local
 does not execute agent trials, aggregate trial envelopes, compare model or
 prompt candidates, generate an agent-quality baseline, or promote failures.
 The core quality gate validates only the core JSON evidence bundle; optional
-Agent Quality checks remain in their standalone static-check path.
+Agent Quality bundle validation remains in the standalone `json_evidence_gate.run()` path.
 
 ## Minimum Branch Protection
 

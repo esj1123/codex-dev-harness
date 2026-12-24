@@ -61,7 +61,7 @@ The canonical installed Hosted verifier uses the exact dependency lock and
 runs the current Core verify contract:
 
 - dependency installation from `requirements-dev.lock` with hash and binary-only enforcement
-- `python -m pytest tests -m "not optional_agent_quality and not optional_hermes_mcp and not optional_local_rag" --durations=50 -rs`
+- `python -m pytest tests -m "not optional_local_rag" --durations=50 -rs`
 - `python scripts/run_eval.py` without report flags
 - `python scripts/quality_gate.py`
 - render dry-run for `examples/python_cli_minimal`

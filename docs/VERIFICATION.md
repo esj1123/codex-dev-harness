@@ -204,8 +204,8 @@ lane:
 
 `Routine` runs the same environment verification, standalone eval, core
 quality gate, and three render dry-runs. Its pytest step excludes only the
-exact test files declared in `$RoutineHeldTestFiles` for the frozen Agent
-Quality and Local RAG surfaces and the held Hermes/MCP surfaces. It does not
+exact test file declared in `$RoutineHeldTestFiles` for the frozen Local RAG
+surface. It does not
 exclude release planning, downstream validation, or other core tests. The
 declaration uses exact file paths rather than filename patterns, so a new test
 is included in both lanes unless the integration owner explicitly adds it to
@@ -213,11 +213,11 @@ the held list. A missing declared held file fails closed instead of silently
 changing Routine coverage.
 
 
-Central collection policy in `tests/conftest.py` marks the 56 test modules as
-core or one of `optional_agent_quality`, `optional_hermes_mcp`, and
-`optional_local_rag`; `pytest.ini` registers those markers. Core excludes the
-three optional categories. Routine preserves its exact 29-file ignore contract,
-and Full collects all categories. Hosted Core has a 15-minute overall target and
+Collection policy in `tests/conftest.py` applies the `optional_local_rag`
+marker registered in `pytest.ini`; Core runs every unmarked test. Agent Quality
+and Hermes/MCP remain held without a dedicated pytest suite; reopening either
+requires tests written for its new scope. Routine ignores the same single held
+file, and Full collects everything. Hosted Core has a 15-minute overall target and
 local Routine has a 5-minute target. The first optimization response to a miss
 is review of `--durations=50` fixture and Git-subprocess costs; deterministic
 sharding is considered only if hosted Core still exceeds 15 minutes.
@@ -263,7 +263,7 @@ The workflow is manual-only through `workflow_dispatch` and uses
 `expected_sha`; checkout uses that ref and asserts the observed HEAD before
 running checks. It mirrors the non-release local verification subset:
 
-- `python -m pytest tests -m "not optional_agent_quality and not optional_hermes_mcp and not optional_local_rag" --durations=50 -rs`
+- `python -m pytest tests -m "not optional_local_rag" --durations=50 -rs`
 - `python scripts/run_eval.py`
 - `python scripts/quality_gate.py`
 - `python scripts/render_template.py --config examples/python_cli_minimal/template.config.yml --target examples/python_cli_minimal --dry-run`
@@ -560,9 +560,9 @@ The quality gate includes:
 - Core JSON evidence validation.
 
 Agent Quality bundle validation remains in the full standalone
-`json_evidence_gate.run()` path and `agent_quality_static_check`. Release
+`json_evidence_gate.run()` path. Release
 checksums remain in `generate_checksums.py --verify` and the release wrapper;
-neither optional surface is part of the default core quality gate.
+neither surface is part of the default core quality gate.
 
 ## Render Dry-Run Checks
 

@@ -301,7 +301,11 @@ Those PASS values establish consistency only. The separate
 `authorization_status=NOT_AUTHENTICATED` result means owner approval and every
 side-effect permission still require external evidence.
 
-Documentation-only changes may use review-based verification when no executable behavior changes. If executable verification is not run, record `NOT RUN` with the reason.
+Select verification under `docs/VERIFICATION.md`, not by file format alone.
+Prose-only V1 changes may use review-based checks. Authority, safety,
+verification, prompt-contract and other V2 changes retain their required
+integration checks even when no executable behavior changes. Record any selected
+check not run as `NOT RUN` with the reason; that does not satisfy the check.
 
 ## Evidence Locations
 

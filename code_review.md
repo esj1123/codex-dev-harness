@@ -1,5 +1,17 @@
 # code_review.md
 
+## Historical Notice
+
+This file preserves the initial P0 docs-only review, including its findings and
+test gaps as recorded at that time. It is historical evidence, not current
+policy or a statement that executable checks are still absent.
+
+For current reviews, follow [AGENTS.md](AGENTS.md),
+[review-only guidance](docs/PROMPT_PATTERNS.md#pattern-review-only-task),
+[cross-agent review](docs/PROMPT_PATTERNS.md#cross-agent-review),
+[the bug review template](docs/BUG_REVIEW_TEMPLATE.md), and
+[verification policy](docs/VERIFICATION.md).
+
 ## Purpose
 
 Track review findings for this template repository.

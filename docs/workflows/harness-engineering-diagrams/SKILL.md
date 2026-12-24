@@ -1,6 +1,6 @@
 ---
 name: harness-engineering-diagrams
-description: "Create or revise engineering layouts, block, interface, system, process, connection, or logic drawings whose objects, dimensions or connections matter, including editable CAD and Visio files. Use for drawing changes in existing frames and conventions. Use review guidance for review-only requests; decorative images, ordinary charts and document-only prose keep their own workflows."
+description: "Create or revise engineering layouts, block, interface, system, process, connection, or logic drawings whose objects, dimensions or connections matter, including editable CAD and Visio files. Use for drawing changes in existing frames and conventions. Use review guidance for review-only requests; code, including graphical PLC/controller logic, uses the coding workflow. Decorative images, ordinary charts and document-only prose keep their own workflows."
 ---
 
 # Engineering diagrams

@@ -63,7 +63,7 @@ For extended regression:
 The no-argument command still runs `Full`. `Routine` keeps the existing exact
 quick-feedback exclusions and targets five minutes or less. Routine PASS is
 local feedback, not V2/V3, release, or promotion evidence. `Core` excludes
-centrally marked Agent Quality, Hermes/MCP, and Local RAG optional tests and
+the marked Local RAG optional tests and
 is the default Hosted Integration scope. Full remains the extended regression
 superset. Follow `docs/VERIFICATION.md` and the cumulative impact plan for
 required integration commands and extras; selecting a lane grants no approval.

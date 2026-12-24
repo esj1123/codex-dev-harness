@@ -1,22 +1,5 @@
 {
   "command_contracts": {
-    "agent_quality_static_check": {
-      "argv": [
-        "python",
-        "-m",
-        "pytest",
-        "tests/test_agent_quality_contracts.py",
-        "tests/test_agent_quality_capture.py",
-        "tests/test_agent_quality_trial_validation.py",
-        "tests/test_agent_quality_aggregation.py",
-        "tests/test_agent_quality_semantic_failure.py",
-        "tests/test_agent_quality_cli.py",
-        "tests/test_agent_role_profiles.py",
-        "tests/test_json_evidence_gate.py",
-        "-q"
-      ],
-      "kind": "command"
-    },
     "allowed_file_review": {
       "argv": [
         "<REVIEW_ALLOWED_FILE_SCOPE>"
@@ -117,19 +100,7 @@
         "pytest",
         "tests",
         "-m",
-        "not optional_agent_quality and not optional_hermes_mcp and not optional_local_rag",
-        "-q"
-      ],
-      "kind": "command"
-    },
-    "hermes_mcp_static_check": {
-      "argv": [
-        "python",
-        "-m",
-        "pytest",
-        "tests",
-        "-m",
-        "optional_hermes_mcp",
+        "not optional_local_rag",
         "-q"
       ],
       "kind": "command"
@@ -160,8 +131,6 @@
     "checksum_verify",
     "corpus_digest_check",
     "render_dry_runs",
-    "agent_quality_static_check",
-    "hermes_mcp_static_check",
     "local_rag_static_check"
   ],
   "planner_id": "verification_plan",
@@ -192,45 +161,6 @@
       ],
       "render_check_required": false,
       "rule_id": "pytest_infrastructure_full_regression"
-    },
-    {
-      "checksum_check_required": false,
-      "command_ids": [
-        "hermes_mcp_static_check"
-      ],
-      "digest_check_required": false,
-      "integration_owner_required": false,
-      "match_kind": "exact",
-      "minimum_tier": "V1",
-      "patterns": [
-        "scripts/hermes_git_push_preflight.py",
-        "scripts/hermes_git_push_preflight_receipt_writer.py",
-        "scripts/hermes_git_push_preflight_writer.py",
-        "scripts/hermes_sidecar.py",
-        "tests/test_hermes_git_push_preflight.py",
-        "tests/test_hermes_git_push_preflight_durable_writer_proposal.py",
-        "tests/test_hermes_git_push_preflight_evidence_decision.py",
-        "tests/test_hermes_git_push_preflight_output_contract.py",
-        "tests/test_hermes_git_push_preflight_receipt_trace_plan.py",
-        "tests/test_hermes_git_push_preflight_receipt_writer.py",
-        "tests/test_hermes_git_push_preflight_schema_alignment.py",
-        "tests/test_hermes_git_push_preflight_selection_review.py",
-        "tests/test_hermes_git_push_preflight_tracked_receipt_contract.py",
-        "tests/test_hermes_git_push_preflight_tracked_receipt_policy.py",
-        "tests/test_hermes_git_push_preflight_tracked_receipt_post_generation_review.py",
-        "tests/test_hermes_git_push_preflight_usage_probe.py",
-        "tests/test_hermes_git_push_preflight_writer.py",
-        "tests/test_hermes_git_push_preflight_writer_persistence_hold.py",
-        "tests/test_hermes_mcp_security_alignment.py",
-        "tests/test_hermes_preflight_caller_boundary.py",
-        "tests/test_hermes_preflight_use_planning_contract.py",
-        "tests/test_hermes_sidecar.py",
-        "tests/test_hermes_sidecar_planning_contract.py",
-        "tests/test_hermes_sidecar_result_schema_contract.py",
-        "tests/test_mcp_tool_boundary_contract.py"
-      ],
-      "render_check_required": false,
-      "rule_id": "hermes_mcp_optional_surface"
     },
     {
       "checksum_check_required": false,
@@ -294,9 +224,7 @@
     },
     {
       "checksum_check_required": false,
-      "command_ids": [
-        "agent_quality_static_check"
-      ],
+      "command_ids": [],
       "digest_check_required": false,
       "integration_owner_required": true,
       "match_kind": "exact",
@@ -308,43 +236,6 @@
       ],
       "render_check_required": false,
       "rule_id": "agent_quality_control_surface"
-    },
-    {
-      "checksum_check_required": false,
-      "command_ids": [
-        "agent_quality_static_check"
-      ],
-      "digest_check_required": false,
-      "integration_owner_required": true,
-      "match_kind": "prefix",
-      "minimum_tier": "V2",
-      "patterns": [
-        "evals/agentic/",
-        "scripts/agent_quality_lib/"
-      ],
-      "render_check_required": false,
-      "rule_id": "agent_quality_prefix"
-    },
-    {
-      "checksum_check_required": false,
-      "command_ids": [
-        "agent_quality_static_check"
-      ],
-      "digest_check_required": false,
-      "integration_owner_required": true,
-      "match_kind": "exact",
-      "minimum_tier": "V2",
-      "patterns": [
-        "tests/test_agent_quality_aggregation.py",
-        "tests/test_agent_quality_capture.py",
-        "tests/test_agent_quality_cli.py",
-        "tests/test_agent_quality_contracts.py",
-        "tests/test_agent_quality_semantic_failure.py",
-        "tests/test_agent_quality_trial_validation.py",
-        "tests/test_agent_role_profiles.py"
-      ],
-      "render_check_required": false,
-      "rule_id": "agent_quality_test_surface"
     },
     {
       "checksum_check_required": false,

@@ -37,7 +37,6 @@
   "durable_policy": [
     "LICENSE",
     "SECURITY.md",
-    "code_review.md",
     "docs/AGENT_QUALITY_STABILITY_POLICY.md",
     "docs/APPROVED_CORPUS_RAG_PLAN.md",
     "docs/ARCHITECTURE.md",
@@ -78,6 +77,7 @@
   "historical_evidence": [
     "ACCEPTANCE_TRACE.md",
     "ROADMAP.md",
+    "code_review.md",
     "docs/CLEAN_CLONE_VALIDATION_v0.1.0-rc1.md",
     "docs/CLEAN_CLONE_VALIDATION_v0.1.0-rc2.md",
     "docs/CLEAN_CLONE_VALIDATION_v0.1.0.md",
