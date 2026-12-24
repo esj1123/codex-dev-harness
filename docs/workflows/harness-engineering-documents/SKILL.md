@@ -67,18 +67,23 @@ interfaces, compliance, or completed tests from a convenient example. Keep
 planned verification separate from an observed result. Preserve existing source
 and revision conventions rather than introducing a second tracking system.
 
+Dates, revision, issue stage and change descriptions need a basis for this
+document. Do not invent them or carry them over from a reference document. Leave
+an unsupported field blank or marked under the project's convention, and report it.
+
 ## Edit and check the affected content
 
 Apply the requested text, table, or requirement change first. Review its meaning,
 source support, IDs, references, and directly affected sections. Check layout
 where the output format or changed content requires it. Follow required project
 checks, and expand further only for a specific dependency, contradiction, or
-failure. A local wording edit does not itself require code tests, a new test
-harness, or a whole-project audit.
+failure.
 
 Check both the derivation and its transcription where calculations or allocation
 changed. Matching values in several outputs do not prove the shared result is
-correct. Keep author self-checks distinct from independent review: request or
+correct. Take expected values for checks from the governing source or decision,
+never from the produced document. Keep author self-checks distinct from
+independent review: request or
 perform independent review when the user's scope, project rules, or material
 design risk (for example, changes affecting procurement quantities, external
 interfaces, or safety/operating limits) calls for it, without adding it to every

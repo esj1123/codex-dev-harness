@@ -31,6 +31,14 @@ neither a format nor a writer's summary makes data authoritative. Check derived
 results from their input basis where needed, and then their reflection in related
 artifacts. Several agreeing outputs can share the same calculation or copying
 error. Do not approve solely from the author's self-check or generated assertions.
+A checker's PASS is no evidence for a value whose expectation was copied from the
+candidate; trace that expectation to its source.
+
+Separate functional requirements from operator notes or cautions beside them. If
+the source does not settle which one it is, raise that question instead of
+assuming either. A condition found only in the implementation is a difference to
+record. Call it a mismatch only when the source requires a different result in
+the same state; otherwise leave it undetermined and name the missing evidence.
 
 Preserve approved provisional decisions in their scope and distinguish current
 prerequisites from later finalization. Do not demand detailed-design or as-built
@@ -53,10 +61,9 @@ When installed, these sibling references can clarify a relevant context:
 - [CAD](../harness-engineering-diagrams/references/cad.md): native objects, drawing dependencies and evidence limits.
 
 These are conditional guidance, not project technical authority or a requirement
-to install the authoring skills. If a sibling reference is absent, use this
-skill's review method and the available project sources. State only the actual
-evidence gap affecting a judgment; do not fail the whole review for the missing
-optional reference. Do not load authoring instructions as permission to write.
+to install the authoring skills. If a sibling reference is absent, continue with
+this method and the available project sources. Do not load authoring instructions
+as permission to write.
 
 ## Report and connect corrections
 
