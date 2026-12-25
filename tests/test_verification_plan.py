@@ -363,7 +363,6 @@ def test_three_prompt_contracts_share_v2_without_unknown_escalation(
         ("scripts/work_package_conflict_check.py", "full_pytest", None, False),
         ("pytest.ini", "full_pytest", None, False),
         ("scripts/render_template.py", "render_dry_runs", "render_check_required", False),
-        ("artifacts/release-manifest.json", "checksum_verify", "checksum_check_required", False),
     ],
 )
 def test_critic_review_mixed_changes_retain_other_path_requirements(
@@ -496,45 +495,6 @@ def test_package_context_adds_only_preflight_without_changing_tier(
     assert "work_package_preflight" not in packaged["not_required_command_ids"]
 
 
-@pytest.mark.parametrize(
-    "relative_path",
-    [
-        "artifacts/release-manifest.json",
-        "artifacts/checksums.sha256",
-        "artifacts/sbom.spdx.json",
-        "artifacts/sbom.cdx.json",
-        "artifacts/provenance.intoto.jsonl",
-        "artifacts/eval-report.json",
-    ],
-)
-def test_known_release_artifact_requires_v2_integration_owner(
-    planner_repo: tuple[Path, str],
-    relative_path: str,
-) -> None:
-    repo, base_sha = planner_repo
-    commit_file(repo, relative_path, "synthetic\n")
-
-    result = inspect(repo, base_sha)
-
-    assert result["minimum_tier"] == "V2"
-    assert result["checksum_check_required"] is True
-    assert result["integration_owner_required"] is True
-    assert result["matched_rule_ids"] == ["release_artifact_control_surface"]
-    assert "checksum_verify" in result["required_command_ids"]
-
-
-def test_checksum_gate_keeps_v2_integration_owner_routing(planner_repo: tuple[Path, str]) -> None:
-    repo, base_sha = planner_repo
-    commit_file(repo, "scripts/gates/checksum_verify_gate.py", "value = 1\n")
-
-    result = inspect(repo, base_sha)
-
-    assert result["minimum_tier"] == "V2"
-    assert result["checksum_check_required"] is True
-    assert result["integration_owner_required"] is True
-    assert result["matched_rule_ids"] == ["release_artifact_control_surface"]
-
-
 def test_unknown_artifact_fails_closed_to_v2_integration_owner(
     planner_repo: tuple[Path, str]
 ) -> None:
@@ -572,42 +532,12 @@ def test_multiple_paths_preserve_flags_and_select_highest_tier(
 @pytest.mark.parametrize(
     "relative_path",
     [
-        "scripts/generate_manifest.py",
-        "scripts/generate_sbom.py",
-        "scripts/generate_provenance.py",
-        "scripts/run_eval.py",
-        "scripts/run_release_verify.ps1",
-        "tests/test_run_eval.py",
-    ],
-)
-def test_release_generator_change_requires_checksum_check(
-    planner_repo: tuple[Path, str],
-    relative_path: str,
-) -> None:
-    repo, base_sha = planner_repo
-    commit_file(repo, relative_path, "print('synthetic')\n")
-
-    result = inspect(repo, base_sha)
-
-    assert result["minimum_tier"] == "V1"
-    assert result["checksum_check_required"] is True
-    assert "release_checksum_surface" in result["matched_rule_ids"]
-    assert "checksum_verify" in result["required_command_ids"]
-    assert "full_pytest" not in result["required_command_ids"]
-    assert result["integration_owner_required"] is False
-
-
-
-@pytest.mark.parametrize(
-    "relative_path",
-    [
         "pytest.ini",
         "tests/conftest.py",
         "requirements-dev.lock",
         "scripts/repo_path_policy.py",
         "scripts/verification_plan.py",
         "scripts/work_package_conflict_check.py",
-        "scripts/generate_checksums.py",
     ],
 )
 def test_pytest_infrastructure_and_common_validator_require_full_regression(
@@ -623,32 +553,6 @@ def test_pytest_infrastructure_and_common_validator_require_full_regression(
     assert "core_pytest" in result["required_command_ids"]
     assert "full_pytest" in result["required_command_ids"]
     assert result["integration_owner_required"] is True
-    if relative_path == "scripts/generate_checksums.py":
-        assert result["checksum_check_required"] is True
-        assert "release_checksum_surface" in result["matched_rule_ids"]
-
-        assert "checksum_verify" in result["required_command_ids"]
-
-
-def test_common_validators_mixed_diff_preserves_full_and_checksum(
-    planner_repo: tuple[Path, str]
-) -> None:
-    repo, base_sha = planner_repo
-    commit_file(repo, "scripts/work_package_conflict_check.py", "synthetic\n")
-    commit_file(repo, "scripts/generate_checksums.py", "synthetic\n")
-
-    result = inspect(repo, base_sha)
-
-    assert result["minimum_tier"] == "V2"
-    assert result["integration_owner_required"] is True
-    assert result["checksum_check_required"] is True
-    assert result["matched_rule_ids"] == [
-        "pytest_infrastructure_full_regression",
-        "release_checksum_surface",
-    ]
-    assert {"core_pytest", "full_pytest", "checksum_verify"}.issubset(
-        result["required_command_ids"]
-    )
 
 
 def test_unknown_path_conservatively_escalates_to_v2(planner_repo: tuple[Path, str]) -> None:

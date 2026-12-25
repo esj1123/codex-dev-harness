@@ -83,12 +83,10 @@ EXPECTED_INTEGRATION_ONLY_PREFIXES = {
     "evals/golden/",
 }
 EXPECTED_OPERATIONAL_INPUTS = [
-    "docs/DOWNSTREAM_PRODUCT_INTEGRATION_BOUNDARY_REVIEW.md",
     "docs/JSON_EVIDENCE_POLICY.md",
     "docs/VERIFICATION_IMPACT_MAP.json",
 ]
 EXPECTED_NAMESPACE_AUTHORITY = {
-    "release_provenance_schema": "docs/SBOM_PROVENANCE_PLAN.md",
     "verification_tier": "docs/VERIFICATION.md",
     "work_package_schema": "docs/CHANGE_CONTROL.md",
 }

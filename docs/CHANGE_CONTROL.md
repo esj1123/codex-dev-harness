@@ -52,7 +52,7 @@ preflight/postflight behavior, or their authority boundaries.
 | prompt contract template | reusable prompt Markdown under `prompts/task_contract/` | safe when requested, scoped, and non-executing |
 | template surface | base templates, optional templates | approval-gated when adding durable surface |
 | validation surface | tests, gates, verification wrappers | separate implementation task |
-| audit evidence schema | `audits/audit-log.schema.json`, audit policy fields | safe when explicitly approved, scoped, and non-logging |
+| evidence schema | `audits/*.schema.json` | safe when explicitly approved, scoped, and non-logging |
 | profile or example | new profile, new regression example | owner approval required |
 | release surface | tags, GitHub Releases, manifests, checksums | separate release approval required |
 | side-effecting behavior | workflows, external mutations, live/device actions | not allowed by default |
@@ -229,15 +229,6 @@ The integration lane alone may merge feature work, update policy authority,
 refresh approved artifacts after separate approval, run full verification,
 push a cumulative tip, or dispatch the existing Local Verify workflow.
 
-The selected `manual_github_release_evidence_export` capability is a bounded
-integration-only exception to the previous no-upload CI policy. It does not
-exist until its workflow implementation commit passes its own work-package schema v3
-postflight. When implemented, its exact branch push, manual dispatch, one
-transient artifact upload/download, and local artifact integration remain
-separate declared side effects. It does not authorize automatic triggers,
-required checks, tags, releases, signing, publication, deployment,
-`origin/main` mutation, or downstream access.
-
 ## Commit And Checkpoint Policy
 
 One approved local task may include edits within its exact write set, focused
@@ -310,11 +301,8 @@ Use existing evidence surfaces first:
 - release records under `docs/`
 - closeout or decision records under `docs/`
 
-The dedicated audit log schema exists at `audits/audit-log.schema.json` as an
-optional future evidence contract. It does not authorize real audit log
-generation, prompt capture, tool-call body capture, private input capture, or
-automation. Any actual audit log entry generation requires separate explicit
-approval.
+Real audit log generation, prompt capture, tool-call body capture, private
+input capture, and logging automation require separate explicit approval.
 
 ## Non-Goals
 

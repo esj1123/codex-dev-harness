@@ -79,8 +79,7 @@ self-checks unless their actual risk calls for independent review.
 Machine-readable work packages continue to use only `V0`, `V1`, `V2`, or
 `V3` in `verification_tier`. The semantic names make the trust claim explicit;
 they do not replace or migrate those enum values. Work-package schema versions
-and release provenance schemas are separate namespaces and do not imply a
-verification tier.
+are a separate namespace and do not imply a verification tier.
 
 Planner command IDs describe applicable checks, not a requirement to create a
 package. Pass `--package-selected` only for a task using a work package; only
@@ -92,7 +91,7 @@ includes changed-content and applicable-link review; `focused_pytest` is added
 by executable/test rules, not by the V1 tier alone.
 Consumers use the returned applicable IDs; preflight is omitted without the flag.
 The selected head supplies its own map, and the planner does not read
-uncommitted map edits. Maps committed at or before `8e4aa51` use an older key set
+uncommitted map edits. Maps committed at or before `4ec7bb9` use an older key set
 and are rejected; to plan such a head, use the planner from that same commit.
 
 The tier identifier is not a product-version sequence. Verification work has
@@ -109,8 +108,8 @@ The V2 core is always `core_pytest`, `standalone_eval`, and `quality_gate`.
 `full_pytest` is added for pytest infrastructure, dependency-lock,
 common-validator, or unclassified-path changes. No test is currently excluded
 from Core, so both IDs name the same suite and one run satisfies both.
-Checksum verification and relevant render dry-runs are impact-required extras
-represented by `checksum_verify` and `render_dry_runs`. The advisory operational
+Relevant render dry-runs are an impact-required extra represented by
+`render_dry_runs`. The advisory operational
 projection in `docs/VERIFICATION_IMPACT_MAP.json` must remain synchronized with
 this contract but cannot override it, execute commands, or grant approval.
 A feature lane may close at `FOCUSED_FEATURE (V1)`, but acceptance into an
@@ -227,7 +226,6 @@ skips are limited to the reviewed node-and-reason policy in `tests/conftest.py`.
 2. Only private synthetic outputs belong in these trees. Never place external
    inputs, user work, recovery data or required evidence there. The wrapper
    waits for child exit and all checks through the final render dry-run.
-   Release verification defers closeout through checksum verification.
 3. On success, the tool checks creation identities and the sealed inventory
    including file hashes before removing individual entries and empty
    directories. On failure, interruption, unknown ownership, replacement,
@@ -272,66 +270,9 @@ The eval step is console-only and runs without report flags after pytest and
 before the quality gate. A nonzero eval exit fails only that manually dispatched
 workflow run. It does not create a required check or release-blocking policy.
 
-The workflow does not run release verification, generate release or eval report
-artifacts, upload artifacts, publish releases, sign artifacts, move tags,
-deploy, check out downstream repositories, run audit automation, or perform live-write behavior.
-
-The separately installed `.github/workflows/release-evidence-export.yml`
-workflow owns the approval-gated transient export path. It uses the same
-exact-SHA binding, runs the approved release wrapper with a hosted evidence
-context, uploads only the six approved files for one day, and returns them for
-isolated local validation and commit. The export workflow is not a
-`HOSTED_EXACT_SHA (V3)` result, publication, release, tag, signing, deployment,
-or `origin/main` mutation. `STATUS.md` records the export capability's current
-implementation state without storing workflow run IDs.
-
-## Local Release Verification Flow
-
-Recommended release evidence command:
-
-`powershell -ExecutionPolicy Bypass -File scripts/run_release_verify.ps1`
-
-The release wrapper is local-only. It runs, in order:
-
-1. fail-closed clean tracked/untracked Git tree check
-2. `scripts/run_local_verify.ps1`
-3. `scripts/generate_manifest.py` from regular blobs in the exact `HEAD` tree
-4. refresh `artifacts/eval-report.json` if that optional artifact is present
-5. `scripts/generate_sbom.py`, if present
-6. `scripts/generate_provenance.py`, if present
-7. final checksum generation using the current full-bundle checksum policy
-8. read-only `scripts/generate_checksums.py --verify`
-
-There is no intermediate checksum. Provenance records the same canonical-LF
-SHA-256 digests used by the final checksum for the manifest and present SBOM
-products, excludes the checksum file and itself, and the final
-checksum is written only after provenance. The checksum step is strict for the
-current local release evidence bundle and covers all present release evidence
-artifacts except `artifacts/checksums.sha256` itself. The following verify step
-recomputes canonical LF hashes without writing and must match every entry. The
-expected strict set is
-`artifacts/release-manifest.json`, `artifacts/sbom.spdx.json`,
-`artifacts/sbom.cdx.json`, and `artifacts/provenance.intoto.jsonl`.
-If `artifacts/eval-report.json` is present when the wrapper runs, the wrapper
-explicitly regenerates it after manifest generation and before the final
-checksum. If it is absent, report generation is skipped and it is not included.
-
-Optional steps are reported as `SKIPPED` with a reason when their scripts are
-absent. The wrapper prints generated artifact paths and a PASS/FAIL/SKIPPED
-summary. It does not call external services, publish or upload artifacts, create
-or move tags, sign artifacts, create release archives, or install CI workflows.
-
-Regenerating release evidence artifacts is a local write to `artifacts/` only.
-It does not publish, sign, tag, archive, upload, or release anything.
-
-If generated artifacts are committed, the manifest source-basis commit recorded
-as `git_commit` may differ from the later artifact-containing commit. This is
-expected for committed generated evidence. Verification closeout should record
-that distinction honestly instead of treating it as a failure:
-
-- source basis commit: value from `artifacts/release-manifest.json`
-- artifact-containing commit or tag: repository ref that contains the committed
-  artifacts
+The workflow does not generate release or eval report artifacts, upload
+artifacts, publish releases, sign artifacts, move tags, deploy, check out
+downstream repositories, run audit automation, or perform live-write behavior.
 
 ## Python Runtime And Dependencies
 
@@ -441,10 +382,8 @@ The manual `.github/workflows/local-verify.yml` workflow also runs exactly
 `python scripts/run_eval.py` under `workflow_dispatch` with `contents: read`.
 It uses no report flags and creates no eval artifact.
 
-Phase 5 report-only planning is documented in
-`docs/EVAL_REPORT_INTEGRATION_PLAN.md`. Eval evidence may be summarized in
-audit / trace / receipt closeouts using the eval receipt fields in
-`docs/AUDIT_TRACE_SCHEMA.md`.
+Eval evidence may be summarized in audit / trace / receipt closeouts using the
+eval receipt fields in `docs/AUDIT_TRACE_SCHEMA.md`.
 
 To write an optional machine-readable report, run:
 
@@ -455,11 +394,6 @@ The report path must remain under `artifacts/`. The report records
 `failed_cases`, and per-case results with stable case names. It must not contain
 secrets, private input, raw prompts, raw source, tool-call bodies, model
 outputs, or live target details.
-
-If `artifacts/eval-report.json` is present, the checksum policy treats it as a
-present optional release evidence artifact. Regenerate `artifacts/checksums.sha256`
-and run `python scripts/generate_checksums.py --verify` after creating the
-report when checksum coverage is being asserted.
 
 Do not generate eval reports routinely. The approved CI boundary is only the
 manual console step above. Do not make evals release-blocking, automatic,
@@ -478,9 +412,6 @@ The quality gate includes:
 - Golden rendered-content validation.
 - Secret/private-pattern scan.
 - Core JSON evidence validation.
-
-Release checksums remain in `generate_checksums.py --verify` and the release
-wrapper, outside the default core quality gate.
 
 ## Render Dry-Run Checks
 
@@ -524,11 +455,9 @@ The schema is manual evidence guidance only. It does not create audit logs,
 schema validation, quality-gate integration, CI integration, release evidence,
 or automation.
 
-## Release Readiness
+## Known Limits And CI Policy
 
-Use `docs/RELEASE_CHECKLIST.md` before tagging a reusable baseline. Known gaps and intentionally unsupported behavior are tracked in `docs/KNOWN_LIMITATIONS.md`.
-
-Local package boundaries are documented in `docs/LOCAL_RELEASE_PACKAGE.md`.
+Known gaps and intentionally unsupported behavior are tracked in `docs/KNOWN_LIMITATIONS.md`.
 
 CI policy is documented in `docs/CI_POLICY.md`. The current CI surface is a
 manual read-only local verification workflow. It is not a release workflow,
@@ -542,15 +471,8 @@ Verification reports must state exactly what was run, what was not run, and why.
 Focused verification is acceptable for narrow documentation or policy changes
 when broader checks are explicitly out of scope and marked `NOT RUN`.
 
-Generated-output-sensitive work must distinguish:
-
-- temporary output produced outside the repository
-- committed generated artifacts under `artifacts/`
-- generated release evidence that was intentionally regenerated
-- release evidence that was intentionally not regenerated
-
-Do not imply that release verification passed unless `scripts/run_release_verify.ps1`
-or an explicitly equivalent approved release verification flow was run.
+Generated-output-sensitive work must distinguish temporary output produced
+outside the repository from an explicitly requested report under `artifacts/`.
 
 Line-ending warnings, if present, should be reported as hygiene notes unless
 they affect executable behavior or generated artifact content. A local commit is

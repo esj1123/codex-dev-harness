@@ -62,8 +62,8 @@ def test_current_tree_manifest_passes_with_exact_required_doc_coverage() -> None
     )
     assert result["manifest_summary"]["default_read_order_count"] == 4
     assert result["manifest_summary"]["conditional_read_order_count"] == 6
-    assert result["manifest_summary"]["namespace_authority_count"] == 3
-    assert result["manifest_summary"]["operational_input_count"] == 3
+    assert result["manifest_summary"]["namespace_authority_count"] == 2
+    assert result["manifest_summary"]["operational_input_count"] == 2
     assert result["performed_actions"] == []
 
 

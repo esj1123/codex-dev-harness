@@ -21,24 +21,10 @@ Record known limitations for the current codex-dev-harness baseline after the fo
   `python scripts/run_eval.py` as a console-only check.
 - The installed Local Verify GitHub Actions workflow is manual
   `workflow_dispatch` and read-only; the eval step has no report flags, and
-  automatic push/PR triggers and required-check policy remain absent. The
-  default `verify` job performs no artifact upload; only the separate explicit
-  export job may upload the six approved files for one day.
-- Release manifest and full-bundle checksum generation plus read-only canonical
-  checksum verification exist as local-only evidence; broader release archive,
-  publication, signing, and upload behavior is not implemented.
-- The release verification wrapper exists as a local-only command; it does not
-  create release archives, publish releases, sign artifacts, move tags, upload
-  artifacts, or install CI workflows.
-- Generated manifest, checksum, eval report, SBOM, and provenance files are
-  local evidence only; no release archive is generated.
-- The owner selected a manual exact-SHA GitHub release-evidence export because
-  the current local host cannot provide a trustworthy Full release-wrapper run.
-  The capability remains explicit, approval-gated, transient, and distinct from
-  release publication; `STATUS.md` records its implementation and run state.
-- SBOM and provenance generators and artifacts exist as minimal local evidence;
-  external metadata lookup, certification, signing, publication, and CI
-  attestation are not implemented.
+  automatic push/PR triggers and required-check policy remain absent. It
+  performs no artifact upload.
+- No release evidence tooling exists: manifest, checksum, SBOM and provenance
+  generation, signing, archives and publication are not implemented.
 - Optional design-stage pack is manual-use-only.
 - Optional design-stage pack has no render integration.
 - Optional design-stage pack has no gate integration.
@@ -55,14 +41,9 @@ Record known limitations for the current codex-dev-harness baseline after the fo
 
 - Expand eval integration beyond the approved manual console command only after
   explicit approval and concrete failure evidence.
-- Expand release verification into broader release bundle/archive generation
-  only after explicit approval.
-- Expand SBOM/provenance beyond the minimal local generators only after
-  explicit approval and a concrete distribution, audit, or compliance need.
 - Broaden the manual read-only Local Verify workflow beyond
   `python scripts/run_eval.py` only after separate owner approval names the
   exact triggers, permissions, required-check policy, commands, and exclusions.
-- Split `docs_gate` into baseline, release-record, and optional-document groups if the required-doc list becomes too release-specific.
 - Add stricter config schema validation if template config grows beyond scalar values.
 - Add optional design-stage render integration only if manual-use friction appears.
 - Add optional design-stage validation or gate support only after explicit approval.
@@ -75,7 +56,7 @@ Record known limitations for the current codex-dev-harness baseline after the fo
 - Do not integrate the eval harness into `quality_gate.py`, report generation,
   automatic triggers, required checks, or release blocking as part of this
   limitation refresh.
-- Do not generate release bundles, release archives, or refreshed release
-  evidence artifacts as part of this limitation refresh.
+- Do not generate release bundles, release archives, or release evidence as part
+  of this limitation refresh.
 - Do not add a new profile or downstream application implementation as part of this limitation refresh.
 - Do not implement optional design-stage render, gate, or example integration as part of this limitation refresh.

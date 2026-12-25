@@ -29,7 +29,7 @@ Development dependencies are split into two files:
 - `requirements-dev.txt`: minimal direct development dependencies used by the
   focused development and narrow test commands.
 - `requirements-dev.lock`: exact local verification dependency set for the
-  pinned Python runtime and the Local Verify/release wrappers.
+  pinned Python runtime and the Local Verify wrapper.
 
 `requirements-dev.txt` should stay small and contain only direct development
 requirements needed by this repository. It is not a place for application,
@@ -52,7 +52,7 @@ python --version
 python -m pip install -r requirements-dev.txt
 ```
 
-For `scripts/run_local_verify.ps1`, `scripts/run_release_verify.ps1`, or another
+For `scripts/run_local_verify.ps1` or another
 exact `LOCAL_INTEGRATION (V2)` verification run:
 
 ```powershell
@@ -71,7 +71,7 @@ python -m venv .venv
 ```
 
 An explicit `PYTHON` environment variable has first selection priority. The
-verification wrappers then consider `.venv\Scripts\python.exe`, system
+verification wrapper then considers `.venv\Scripts\python.exe`, system
 `python`, the Python 3.12 launcher, and the Codex bundled fallback in that
 order. Every selected interpreter must expose exactly the locked distributions
 plus bootstrap `pip`; selection priority is not an environment-check bypass.
@@ -105,9 +105,6 @@ exact environment and runs, in order:
 The wrapper then performs the three profile render dry-runs documented in
 `docs/VERIFICATION.md`.
 
-If `scripts/run_release_verify.ps1` is present and the task explicitly allows
-local release evidence regeneration, run it as a final local wrapper check.
-
 ## Lock Update Rule
 
 Changing `.python-version`, `requirements-dev.txt`, or
@@ -132,11 +129,6 @@ The lock permits only the recorded universal wheels for the approved Windows
 x64/Python 3.12.10 verification environment. A platform-specific dependency,
 new hash, source distribution, or package/version change requires a separate
 owner-approved dependency locking task.
-
-The release manifest inventory includes `.python-version`,
-`requirements-dev.txt`, and `requirements-dev.lock` when those files are
-present. The manifest records them as file inventory evidence only; dependency
-changes remain governed by the lock update rule above.
 
 Bare `python.exe` may be unavailable in some Codex desktop Windows shells. In
 that case, verification may use the repository-local environment or another

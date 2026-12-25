@@ -15,12 +15,7 @@ dependency, and test filesystem writes. A PASS that contains every required
 integration command satisfies the V2 command scope without a prior local Full
 run.
 
-The owner-selected `manual_github_release_evidence_export` contract is
-implemented by the separate `.github/workflows/release-evidence-export.yml` workflow and remains
-explicit and approval-gated. Hosted Integration Verify performs no artifact
-upload. Only the export workflow may upload the six approved files with
-one-day retention. Read `STATUS.md` for its current implementation and run
-state.
+Hosted Integration Verify performs no artifact upload.
 
 ## Clone And Prepare
 
@@ -30,7 +25,7 @@ state.
 
 `python -m pip install -r requirements-dev.txt`
 
-4. For an exact Local Verify or release-wrapper environment, install the lock
+4. For an exact Local Verify environment, install the lock
    instead and run the dependency check:
 
 `python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock`

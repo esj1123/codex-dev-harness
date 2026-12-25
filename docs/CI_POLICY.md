@@ -36,19 +36,16 @@ flags after pytest and before the quality gate. This is console-only validation:
 a nonzero exit fails that manually dispatched run, but does not create a
 required check or release-blocking policy.
 
-Release readiness remains verified locally with documented commands, local
-release evidence, and recorded closeout evidence. The installed workflow is a
-verification hygiene mirror, not release automation.
+Readiness remains verified locally with documented commands and recorded
+closeout evidence. The installed workflow is a verification hygiene mirror, not
+release automation.
 
 The current local evidence baseline includes:
 
 - `scripts/run_local_verify.ps1`
-- `scripts/run_release_verify.ps1`
 - `scripts/verification_plan.py`
 - local pytest and quality gate verification
 - standalone local evals
-- local release manifest, checksum, SBOM, provenance, and optional eval report
-  artifacts
 
 These local surfaces are the baseline that CI must mirror when approved. The
 installed workflow mirrors the `Core` command set: core pytest, the
@@ -56,25 +53,14 @@ no-report standalone eval, all eight core quality gates, and three profile rende
 dry-runs.
 
 The wrapper offers explicit local `Routine`, `Core`, and `Full` lanes. All three
-currently run the complete test suite. The no-argument and release verification
-wrappers remain `Full`; Hosted Integration Verify runs `Core`. Routine PASS does not satisfy `LOCAL_INTEGRATION (V2)` or
+currently run the complete test suite. The no-argument wrapper remains `Full`;
+Hosted Integration Verify runs `Core`. Routine PASS does not satisfy `LOCAL_INTEGRATION (V2)` or
 `HOSTED_EXACT_SHA (V3)` and cannot be used as release or promotion evidence.
 
 Additional workflows, triggers, permissions, required-check policies, artifact
 upload, release verification CI, signing, tag movement, deployment, downstream
 integration, or live behavior require a separate owner-approved implementation
 task.
-
-The owner has now selected one such task:
-`manual_github_release_evidence_export`. The selected contract preserves the
-existing verification commands in `.github/workflows/local-verify.yml` and
-permits only the separate `.github/workflows/release-evidence-export.yml`
-exact-SHA manual export, one-day Actions artifact transport, and subsequent
-local validation and commit. It does not select an automatic trigger, required
-check, durable artifact distribution, release, signing, publication,
-deployment, secret use, or `origin/main` mutation. `STATUS.md` records the
-capability's current implementation state. Only the separate export workflow
-may transport the six approved files with one-day retention.
 
 ## First CI Implementation Target
 
@@ -103,13 +89,8 @@ verification clear ambient pytest and Python-path options,
 disable third-party pytest plugin autoload, and report slow-test durations and
 reviewed skip reasons.
 
-Release verification remains local-only unless separately approved and may use:
-
-- `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_release_verify.ps1`
-
-The installed local verification workflow does not run release verification,
-generate an eval report, or upload artifacts in its default `verify` job. The
-separate explicit export job is the approved six-file, one-day exception.
+The installed local verification workflow does not generate an eval report or
+upload artifacts.
 
 ## Minimum Branch Protection
 
@@ -131,8 +112,7 @@ CI must not introduce:
 - Device start, stop, reset, or mode-change actions.
 - Secret or live config generation.
 - New profiles without a separate design and validation step.
-- Artifact upload outside the separately selected six-file, one-day export
-  contract or without another explicit decision.
+- Artifact upload without a separate explicit decision.
 - Release publication, signing, tag creation, or tag movement.
 - Deployment behavior.
 - RAG, retrieval index, embeddings, or vector database behavior.
@@ -150,12 +130,11 @@ Verification closeouts must distinguish:
 - source checks that were run locally
 - manual CI checks that were run through `.github/workflows/local-verify.yml`
 - checks that were not run
-- generated artifacts that were intentionally regenerated
-- release evidence that was intentionally not regenerated
+- reports that were explicitly requested and generated
 
 Documentation-only or policy-only changes may use focused verification when
 the omitted checks are marked `NOT RUN` with a reason. Tasks that touch
-generated output, release evidence, render behavior, quality gates, examples,
+generated output, render behavior, quality gates, examples,
 or scripts should run broader local verification unless the task explicitly
 excludes it.
 
@@ -187,7 +166,7 @@ substitutes for a required cumulative V2 run.
 observes the path diff between an approved base commit and a selected head,
 then reports the minimum V0-V2 machine tier, required command identifiers and their
 machine-readable argument-list contracts, plus integration-owner or
-checksum/render escalation flags from
+render escalation flags from
 `docs/VERIFICATION_IMPACT_MAP.json`. Parameterized commands retain safe
 placeholders for the integration owner to resolve.
 

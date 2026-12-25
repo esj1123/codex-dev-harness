@@ -5,8 +5,7 @@ param(
     [AllowNull()]
     [string]$PytestBaseTempRoot,
     [switch]$EnvironmentOnly,
-    [switch]$Json,
-    [System.Collections.ArrayList]$ReleaseTrees
+    [switch]$Json
 )
 
 Set-StrictMode -Version Latest
@@ -772,9 +771,7 @@ Invoke-PythonStep "plc_tool_minimal render dry-run" @("scripts/render_template.p
 if (@(Get-RunAssessment).Count -ne 0) {
     Stop-SetupFailure -ReasonCode "INCOMPLETE_RUN" -TextMessage "Incomplete verification"
 }
-if ($null -ne $ReleaseTrees) {
-    $ReleaseTrees.AddRange($trees)
-} elseif ($trees.Count) {
+if ($trees.Count) {
     $closeArgs = @("-B", "scripts/verification_temp.py") + $trees.ToArray()
     if ($PythonCommand -eq "py") { $closeArgs = @("-3.12") + $closeArgs }
     $global:LASTEXITCODE = $null

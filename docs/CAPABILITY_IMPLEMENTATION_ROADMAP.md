@@ -36,16 +36,13 @@ This roadmap does not authorize implementation or side effects.
 | Tiered template rendering | Ready; explicit apply | Preview is the default; use `--apply` only after reviewing the complete plan. |
 | Read-only Local Verify | Implemented | Keep manual and exact-SHA unless owner selects a different CI policy. |
 | JSON evidence core | Ready | Core schema validation is in the default gate. |
-| Release evidence generators | Hardened | Re-run only after a new source basis and exact artifact-write approval are established. |
-| Tracked release bundle | See `STATUS.md` | Keep source basis, artifact commit, local Git availability, transient transport, and publication state distinct. |
-| Manual GitHub release-evidence export | Implemented; approval-gated | Preserve default `HOSTED_EXACT_SHA (V3)` verification, use one explicit exact-SHA export mode, one-day transient transport, and local evidence integration only. Read `STATUS.md` for the current run state. |
 | Read-only verification environment diagnostic | Implemented; exact-SHA locally verified; locally adopted | Preserve safe `EnvironmentOnly / Json` observations without installation, persistence, suite execution, or target behavior. Hosted evidence remains separate. |
 | Dirty-worktree package checkpoint | Deferred; implementation not selected | Require at least one demonstrated prevented error from a real target before implementing a read-only `NOT_FINAL` readiness result; never substitute for postflight. |
 | Launchpad transfer and Junction attestation | Local authority rebaseline adopted | Launchpad local `main@1f9677a13044770bfb3be89ab910127674851d49`; structural V2 remains `NOT_AUTHENTICATED`. Office, transfer, Junction mutation, remote, and release are not authorized. |
 | Downstream mechanization pilots | Stock and RSID local pilots complete | Stock evidence closeout is `bd434a200f4054f9b41eeea085183ff0df25c70b`; RSID evidence-scope pilot is `c0ffc1d5ddd40bb050d10c0f6e42f93b7d16858c`. Preserve repo-specific authority and unresolved RSID GAP-013. |
-| Downstream contract validator | Implemented | Use only with target-specific authority and side-effect declarations. |
 | Agent Quality, Hermes/MCP, Local RAG | Removed | Unused; the last versions are in Git history at `8e4aa51`. Reintroduce only through the proposal contract below, with protection tests first. |
-| Release publication automation | Held | The selected transient evidence transport is not publication; publication still requires an explicit target and owner approval. |
+| Release evidence tooling and manual export, downstream contract validator | Removed | Unused; the last versions are in Git history at `4ec7bb9`. Same reintroduction rule. |
+| Release publication automation | Held | Publication requires an explicit target and owner approval. |
 | Durable audit automation | Held | Requires a demonstrated need and retention/redaction contract. |
 
 ## Current Selection
@@ -77,7 +74,6 @@ The durable ordering constraints are:
 
 - authority and source-of-truth before automation;
 - evidence schema before evidence persistence;
-- stable source basis before release evidence refresh;
 - publication target before release automation;
 - target contract and frozen interfaces before downstream feature lanes;
 - authority alignment before mechanization, Harness core before target
@@ -88,8 +84,7 @@ The durable ordering constraints are:
 The following remain separate owner decisions:
 
 - automatic CI triggers or required checks;
-- baseline or release artifact creation outside the selected exact-SHA manual
-  export and local-integration contract;
+- baseline or release artifact creation;
 - tag, release, signing, durable upload, publish, or deploy;
 - automatic memory, RAG, audit, or failure promotion writes;
 - a generic verification command runner, inferred package fields, automatic

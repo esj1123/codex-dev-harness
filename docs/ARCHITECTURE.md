@@ -97,11 +97,9 @@ meaning. The execution layers are:
   standalone eval, and the core quality gate;
 - Full pytest as an impact-required extended regression for pytest
   infrastructure, dependency locks, common validators, and unclassified paths;
-- other impact-required extras: checksum, render, or focused checks;
+- other impact-required extras: render or focused checks; and
 - the manual exact-SHA canonical Hosted verifier for approved
-  `HOSTED_EXACT_SHA (V3)` evidence; and
-- the separate release-evidence export workflow, which is artifact transport
-  and generation evidence rather than Hosted verification.
+  `HOSTED_EXACT_SHA (V3)` evidence.
 
 `docs/VERIFICATION_IMPACT_MAP.json` is an operational input for advisory
 planning. It selects commands but does not execute them or authenticate
@@ -109,9 +107,8 @@ approval.
 
 ## Evidence Plane
 
-The repository keeps JSON evidence schemas and release evidence. Evidence is
-identifier-first and bounded. Regenerating release checksums requires explicit
-write approval and a declared source basis.
+The repository keeps JSON evidence schemas. Evidence is identifier-first and
+bounded.
 
 ## Side-Effect Boundary
 

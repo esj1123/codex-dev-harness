@@ -107,7 +107,7 @@ Other unlisted documents are non-authoritative reference material.
 | Project initialization | `templates/`, `profiles/`, `examples/`, and `template.config.example.yml`; profiles describe technology environments |
 | Execution and verification tools | `scripts/`, `scripts/gates/`, `tests/`, `evals/`, and `.github/workflows/`; use for the selected implementation or maintenance scope |
 | Policies and current capability guidance | `docs/`; follow the existing manifest classifications and capability states |
-| Release and audit evidence | `artifacts/` and `audits/`; retain the original source basis and approval limits |
+| Evidence schemas | `audits/`; shape definitions only, not logging automation |
 | Local task records | Ignored `local/`; keep necessary existing-format evidence without adding a new tracking system |
 
 Historical P0 templates remain supported initialization assets. Superseded phase
@@ -149,23 +149,12 @@ compatible default over the same tests. Tier meaning is defined only in
 The wrapper runs the selected Routine, Core, or Full pytest lane, standalone
 eval without report flags, the eight core
 quality gates, and the three profile dry-runs. Impact planning may additionally
-require checksum, render, or focused checks. On this Windows workspace,
+require render or focused checks. On this Windows workspace,
 pass the existing parent as shown. Keep the printed `Pytest basetemp:` path for
 [run closeout](docs/VERIFICATION.md#windows-local-test-closeout); the wrapper
 removes only verified run trees after all checks pass. Verification may write
 runner-side temporary files, but it does not mutate tracked files, Git refs, or
 remotes.
-
-## Artifact-Writing Release Verification
-
-`scripts/run_release_verify.ps1` is a separate, explicit artifact-writing
-workflow. It first calls the standing local verification wrapper and then
-generates approved release evidence under `artifacts/`. Run it only when the
-task explicitly authorizes those artifact writes. It does not publish a
-release, move tags, sign artifacts, create archives, or install workflows.
-`STATUS.md` is the sole current-state authority for the tracked release bundle.
-Keep its source-basis commit, artifact-containing commit, local Git availability,
-transient transport context, and publication state distinct.
 
 Python runtime and dependency reproducibility are documented in
 `docs/PYTHON_RUNTIME_POLICY.md`. The local verification runtime is pinned in
@@ -181,13 +170,6 @@ workflow. It uses `workflow_dispatch` with a required exact commit SHA and
 absence of tracked-file, ref, or remote mutation; normal runner filesystem
 writes still occur. It performs no artifact upload.
 
-The owner has selected a bounded `manual_github_release_evidence_export`
-extension at `.github/workflows/release-evidence-export.yml`. It allows only a
-separate exact-SHA, manual, one-day evidence transport after explicit approval
-and is not a verification result. It does not authorize an automatic trigger,
-tag, GitHub Release, signing, publication, deployment, secret use, or
-`origin/main` mutation.
-
 ## Local-First Usage
 
 The intended baseline workflow is local-first:
@@ -199,14 +181,13 @@ The intended baseline workflow is local-first:
 - apply generated docs to a separate target project only after review with
   explicit `--apply`
 
-See `docs/LOCAL_USAGE.md` for the full local usage flow and `docs/LOCAL_RELEASE_PACKAGE.md` for local package boundaries.
+See `docs/LOCAL_USAGE.md` for the full local usage flow.
 
 CI remains approval-gated and is not a baseline runtime requirement. The
 installed Hosted Integration Verify workflow is the baseline hosted
-verification path. The separate manual transient release-evidence export
-workflow remains approval-gated; broader triggers, required checks, durable
+verification path. Broader triggers, required checks, durable
 artifact distribution, release publication, and deployment remain separately
-approval-gated. See `STATUS.md` for its current implementation state.
+approval-gated.
 
 ## AI Readiness Scanner
 

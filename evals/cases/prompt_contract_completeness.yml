@@ -35,16 +35,6 @@
         "## Safety Checks",
         "## Closeout Result"
       ]
-    },
-    {
-      "path": "prompts/task_contract/release_summary.md",
-      "phrases": [
-        "## Release Target",
-        "## Manifest / Checksum",
-        "## SBOM / Provenance",
-        "## Eval Result",
-        "## Release Exclusions"
-      ]
     }
   ]
 }

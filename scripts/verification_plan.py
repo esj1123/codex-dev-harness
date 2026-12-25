@@ -42,7 +42,6 @@ RULE_KEYS = {
     "patterns",
     "minimum_tier",
     "command_ids",
-    "checksum_check_required",
     "render_check_required",
     "integration_owner_required",
 }
@@ -52,7 +51,6 @@ IMPACT_MAP_BOOTSTRAP_RULE = {
     "patterns": [MAP_PATH],
     "minimum_tier": "V2",
     "command_ids": ["full_pytest"],
-    "checksum_check_required": False,
     "render_check_required": False,
     "integration_owner_required": True,
 }
@@ -77,7 +75,6 @@ def base_result() -> dict[str, Any]:
         "required_command_ids": [],
         "required_command_contracts": [],
         "not_required_command_ids": [],
-        "checksum_check_required": False,
         "render_check_required": False,
         "integration_owner_required": False,
         "reason_codes": [],
@@ -349,7 +346,6 @@ def validate_map(payload: dict[str, Any]) -> dict[str, Any]:
         ):
             raise MapValidationError("RULE_COMMAND_SET_INVALID")
         for key in (
-            "checksum_check_required",
             "render_check_required",
             "integration_owner_required",
         ):
@@ -433,7 +429,6 @@ def build_plan(
             minimum_tier = rule["minimum_tier"]
         additional_commands.update(rule["command_ids"])
         for key in (
-            "checksum_check_required",
             "render_check_required",
             "integration_owner_required",
         ):
@@ -452,8 +447,6 @@ def build_plan(
     required_commands.discard("work_package_preflight")
     if package_selected:
         required_commands.add("work_package_preflight")
-    if result["checksum_check_required"]:
-        required_commands.add("checksum_verify")
     if result["render_check_required"]:
         required_commands.add("render_dry_runs")
 

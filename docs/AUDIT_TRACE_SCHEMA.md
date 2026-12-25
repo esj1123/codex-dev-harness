@@ -328,9 +328,9 @@ commands_run:
     status: "ENVIRONMENT BLOCKED"
     note: "fallback runtime used"
 commands_not_run:
-  - command: "scripts/run_release_verify.ps1"
+  - command: "scripts/run_local_verify.ps1"
     status: "NOT RUN"
-    reason: "release verification outside scope"
+    reason: "full verification outside scope"
 verification_result: "PASS WITH NOTES"
 status_label: "PASS WITH NOTES"
 safety_exclusions:

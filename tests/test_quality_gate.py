@@ -10,7 +10,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from scripts import generate_checksums
 from scripts.gates import (
     docs_gate,
     example_gate,
@@ -31,12 +30,8 @@ REQUIRED_DOC_CONTENT = "# doc\n"
 POST_V0_1_GOVERNANCE_DOCS = {
     "LICENSE",
     "SECURITY.md",
-    "docs/RELEASE_BUNDLE_POLICY.md",
-    "docs/RELEASE_MANIFEST_POLICY.md",
-    "docs/SBOM_PROVENANCE_PLAN.md",
     "docs/PYTHON_RUNTIME_POLICY.md",
     "docs/MODEL_CHANGE_POLICY.md",
-    "docs/MINIMAL_EVAL_HARNESS_DESIGN.md",
     "docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md",
 }
 
@@ -136,18 +131,6 @@ def minimal_repo(root: Path) -> None:
         "project:\n  name: demo\n  status: seed\nprofile:\n  name: python_cli\nrender:\n  tier: full\n",
     )
     write_golden_render_fixture(root)
-    write_checksum_fixture(root)
-
-
-def write_checksum_fixture(root: Path) -> None:
-    for relative_path in generate_checksums.REQUIRED_RELEASE_ARTIFACTS:
-        write(root / relative_path, "{}\n")
-    manifest = root / generate_checksums.DEFAULT_MANIFEST_PATH
-    output = root / generate_checksums.DEFAULT_CHECKSUMS_PATH
-    generate_checksums.write_checksums(
-        generate_checksums.build_checksum_lines(root, manifest, output),
-        output,
-    )
 
 
 def write_golden_render_fixture(root: Path) -> None:
@@ -258,7 +241,7 @@ def test_v2_policy_separates_core_from_impact_required_extras() -> None:
 
     assert "## Verification Tiers" in verification
     assert "The V2 core is always" in verification
-    assert "impact-required extras" in verification
+    assert "impact-required extra" in verification
     assert "official Core integration scope" in architecture
     assert "Full pytest as an impact-required extended regression" in architecture
     assert "python -m pytest tests --durations=50 -rs" in verification
@@ -269,12 +252,8 @@ def test_v2_policy_separates_core_from_impact_required_extras() -> None:
         "standalone_eval",
         "quality_gate",
     ]
-    for command_id in [
-        "checksum_verify",
-        "render_dry_runs",
-    ]:
-        assert command_id in impact_map["command_ids"]
-        assert f"`{command_id}`" in verification
+    assert "render_dry_runs" in impact_map["command_ids"]
+    assert "`render_dry_runs`" in verification
 
 
 def test_readme_describes_installed_manual_local_verify_workflow() -> None:
@@ -284,11 +263,8 @@ def test_readme_describes_installed_manual_local_verify_workflow() -> None:
     assert "`workflow_dispatch` with a required exact commit SHA" in text
     assert "`contents: read`" in text
     assert "installed Hosted Integration Verify workflow is the baseline hosted" in text
-    assert "`manual_github_release_evidence_export`" in text
-    assert "See `STATUS.md` for its current implementation state" in text
     assert "runner-side temporary files" in text
     assert "performs no artifact upload" in text
-    assert "`.github/workflows/release-evidence-export.yml`" in text
     assert "next planned CI step is a read-only verification hygiene path" not in text
 
 
@@ -299,12 +275,11 @@ def test_ci_docs_define_read_only_scope() -> None:
     for text in [ci_policy, verification, usage]:
         normalized = " ".join(text.split())
         assert "zero-write" in normalized or "zero-filesystem-write" in normalized
-        assert "six approved files" in normalized
     assert "Prior feature V1 evidence never substitutes" in " ".join(ci_policy.split())
     assert "complete base-to-tip diff" in verification
 
 
-def test_operational_docs_match_current_core_and_release_state() -> None:
+def test_operational_docs_match_current_state() -> None:
     status = Path("STATUS.md").read_text(encoding="utf-8")
     readme = Path("README.md").read_text(encoding="utf-8")
     handoff = Path("docs/AI_HANDOFF.md").read_text(encoding="utf-8")
@@ -312,10 +287,8 @@ def test_operational_docs_match_current_core_and_release_state() -> None:
         encoding="utf-8"
     )
     usage = Path("docs/LOCAL_USAGE.md").read_text(encoding="utf-8")
-    checklist = Path("docs/LOCAL_PACKAGE_CHECKLIST.md").read_text(encoding="utf-8")
     runtime = Path("docs/PYTHON_RUNTIME_POLICY.md").read_text(encoding="utf-8")
     normalized_status = " ".join(status.split())
-    normalized_checklist = " ".join(checklist.split())
     safety = Path("docs/SAFETY_POLICY.md").read_text(encoding="utf-8")
     held_marker = "\n## Harness Maintenance Boundaries\n"
     next_step_marker = "\n## NEXT\n"
@@ -328,13 +301,8 @@ def test_operational_docs_match_current_core_and_release_state() -> None:
         status.split(next_step_marker, 1)[1].split("\n## ", 1)[0].split()
     )
     assert "`CORE_HARNESS_READY`" in normalized_status
-    assert (
-        "Tracked release evidence regeneration until the eval-report inclusion policy "
-        "and exact source basis are separately approved."
-        not in normalized_held
-    )
     assert "durable remote distribution" in normalized_held
-    assert "outside the selected manual GitHub release-evidence export contract" in normalized_held
+    assert "Automatic release triggers and release automation are held" in normalized_held
     required_status_sections = [
         "Current State",
         "NOW",
@@ -383,9 +351,6 @@ def test_operational_docs_match_current_core_and_release_state() -> None:
     expected_capability_states = {
         "Core template harness": "`READY`",
         "Renderer apply": "`READY`",
-        "Release generator code": "`HARDENED`",
-        "Tracked release bundle": "`CURRENT / LOCAL RELEASE / GITHUB-VERIFIED / TRANSIENT CI EXPORT / NOT PUBLISHED`",
-        "Manual GitHub release-evidence export": "`IMPLEMENTED / APPROVAL-GATED / COMPLETED`",
         "External control-plane packages": "`HARDENED / EXTERNAL CONTROL-PLANE ROOT VALIDATED`",
         "Read-only environment diagnostic": "`IMPLEMENTED / EXACT-SHA LOCALLY VERIFIED / LOCALLY ADOPTED`",
         "Downstream target closeout": "`STOCK / RSID / LAUNCHPAD LOCAL CHECKPOINTS COMPLETE`",
@@ -397,14 +362,13 @@ def test_operational_docs_match_current_core_and_release_state() -> None:
     assert "Loxfs remains evidence-only by default" in roadmap
     assert "exact-F" not in status
     assert "### F —" not in status
-    release_state_docs = {
+    current_state_docs = {
         "STATUS.md": status,
         "README.md": readme,
         "docs/AI_HANDOFF.md": handoff,
         "docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md": roadmap,
-        "docs/LOCAL_PACKAGE_CHECKLIST.md": checklist,
     }
-    for path, text in release_state_docs.items():
+    for path, text in current_state_docs.items():
         normalized_text = " ".join(text.split())
         assert "`HISTORICAL_INVALID / REFRESH_NOT_RUN`" not in normalized_text, path
         if path != "STATUS.md":
@@ -457,7 +421,6 @@ def test_operational_docs_match_current_core_and_release_state() -> None:
     assert "manual read-only `.github/workflows/local-verify.yml`" in usage
     assert "`workflow_dispatch` with an exact commit SHA" in usage
     assert "is not automatic and is not a required check" in usage
-    assert "`manual_github_release_evidence_export`" in usage
     assert "Hosted Integration Verify performs no artifact upload" in " ".join(usage.split())
     assert usage.index("pytest for the selected `Routine`, `Core`, or `Full` lane") < usage.index(
         "standalone `python scripts/run_eval.py`"
@@ -468,20 +431,13 @@ def test_operational_docs_match_current_core_and_release_state() -> None:
     assert "requirements-dev.lock" in usage
     assert "python -m pip check" in usage
 
-    assert "local release generators" in checklist
-    assert (
-        "separate artifact-regeneration and package-inclusion approval"
-        in normalized_checklist
-    )
-    assert "This checklist does not itself run them" in checklist
     release_boundary_clauses = {
-        "README.md": "does not authorize an automatic trigger, tag, github release, signing, publication, deployment, secret use, or `origin/main` mutation.",
-        "docs/AI_HANDOFF.md": "does not authorize automatic triggers, durable distribution, tag, signing, publication, deployment, `origin/main` mutation, or downstream access.",
-        "docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md": "publication still requires an explicit target and owner approval.",
-        "docs/LOCAL_PACKAGE_CHECKLIST.md": "this checklist does not authorize its execution or package inclusion.",
+        "README.md": "durable artifact distribution, release publication, and deployment remain separately approval-gated.",
+        "docs/AI_HANDOFF.md": "push, workflow dispatch, release, upload, downstream access, and live/private data use require separate authority.",
+        "docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md": "publication requires an explicit target and owner approval.",
     }
     for path, clause in release_boundary_clauses.items():
-        normalized_text = " ".join(release_state_docs[path].split()).lower()
+        normalized_text = " ".join(current_state_docs[path].split()).lower()
         assert clause in normalized_text, path
 
     assert "focused development and narrow test commands" in runtime
@@ -519,7 +475,6 @@ def test_current_authority_is_manifest_driven() -> None:
         "docs/AI_HANDOFF.md"
     ]
     assert manifest["operational_inputs"] == [
-        "docs/DOWNSTREAM_PRODUCT_INTEGRATION_BOUNDARY_REVIEW.md",
         "docs/JSON_EVIDENCE_POLICY.md",
         "docs/VERIFICATION_IMPACT_MAP.json",
     ]
@@ -581,7 +536,6 @@ def test_top_level_architecture_and_capability_docs_are_current_and_compact() ->
     assert "No additional implementation capability is selected" in normalized_roadmap
     assert "serial work-package schema v3" in normalized_roadmap
     assert "## Read-Only Validation" in readme
-    assert "## Artifact-Writing Release Verification" in readme
 
 
 def test_work_package_v2_policy_separates_plan_from_authorization() -> None:
@@ -604,7 +558,6 @@ def test_protocol_namespace_ownership_is_unambiguous_in_current_policy() -> None
         Path("docs/AUTHORITY_MANIFEST.json").read_text(encoding="utf-8")
     )
     expected = {
-        "release_provenance_schema": "docs/SBOM_PROVENANCE_PLAN.md",
         "verification_tier": "docs/VERIFICATION.md",
         "work_package_schema": "docs/CHANGE_CONTROL.md",
     }
@@ -672,9 +625,6 @@ def test_acceptance_trace_is_historical_through_last_existing_checkpoint() -> No
 
 def test_local_verify_runs_console_eval_with_narrow_boundary() -> None:
     text = Path(".github/workflows/local-verify.yml").read_text(encoding="utf-8")
-    export_job = Path(".github/workflows/release-evidence-export.yml").read_text(
-        encoding="utf-8"
-    )
     verify_job = text.split("  verify:\n", 1)[1]
     verify_python = r".\.venv\Scripts\python.exe"
     tests_command = (
@@ -708,7 +658,6 @@ def test_local_verify_runs_console_eval_with_narrow_boundary() -> None:
     assert install_step in text
     assert f"run: {install}" not in text
     assert verify_job.count(install) == 1
-    assert export_job.count(install) == 1
     verifier = (
         f"{verify_python} scripts/verify_dev_environment.py "
         "--expected-version-file .python-version --lock requirements-dev.lock --json"
@@ -731,17 +680,7 @@ def test_local_verify_runs_console_eval_with_narrow_boundary() -> None:
     )
     assert "inputs.mode" not in verify_job
     assert "upload-artifact" not in verify_job
-    assert "jobs:\n  export:" in export_job
-    assert "scripts/run_release_verify.ps1 -EvidenceContext GitHubActionsManualExport" in export_job
-    assert "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a" in export_job
-    assert "retention-days: 1" in export_job
-    assert "if-no-files-found: error" in export_job
-    assert "include-hidden-files: false" in export_job
-    assert "overwrite: false" in export_job
-    assert "release wrapper changed paths outside the exact six-file contract" in export_job
-    assert "release manifest git_ref does not match the dispatched branch" in export_job
-    assert "GITHUB_SHA" in verify_job and "GITHUB_SHA" in export_job
-    combined_workflows = text + export_job
+    assert "GITHUB_SHA" in verify_job
     for forbidden in [
         "--report",
         "--summary-report",
@@ -750,12 +689,11 @@ def test_local_verify_runs_console_eval_with_narrow_boundary() -> None:
         "push:",
         "secrets:",
     ]:
-        assert forbidden not in combined_workflows
+        assert forbidden not in text
 
 
-def test_local_wrapper_runs_console_eval_and_release_refreshes_present_report() -> None:
+def test_local_wrapper_runs_console_eval() -> None:
     local = Path("scripts/run_local_verify.ps1").read_text(encoding="utf-8")
-    release = Path("scripts/run_release_verify.ps1").read_text(encoding="utf-8")
 
     pytest_step = 'Invoke-PythonStep "pytest"'
     eval_step = 'Invoke-PythonStep "standalone eval" @("scripts/run_eval.py")'
@@ -768,50 +706,6 @@ def test_local_wrapper_runs_console_eval_and_release_refreshes_present_report() 
         < local.index(eval_step)
         < local.index(quality_step)
     )
-    assert "scripts/run_local_verify.ps1" in release
-    report_refresh = (
-        'Invoke-PythonStep "optional eval report refresh" '
-        '@("scripts/run_eval.py", "--report", $EvalReportPath)'
-    )
-    assert release.count(report_refresh) == 1
-    assert '[ValidateSet("Local", "GitHubActionsManualExport")]' in release
-    assert '[string]$EvidenceContext = "Local"' in release
-    assert '$env:GITHUB_ACTIONS -cne "true"' in release
-    assert '$env:GITHUB_EVENT_NAME -cne "workflow_dispatch"' in release
-    assert '$headCommit -cne $env:GITHUB_SHA' in release
-    assert '$env:GITHUB_REF_TYPE -cne "branch"' in release
-    assert 'git check-ref-format --branch $env:GITHUB_REF_NAME' in release
-    assert 'git switch --create $env:GITHUB_REF_NAME $env:GITHUB_SHA' in release
-    assert '$currentBranch -cne $env:GITHUB_REF_NAME' in release
-    assert '@("--execution-context", "github_actions_manual_export")' in release
-    assert "Test-Path -LiteralPath" in release
-    selector = "$PythonCommand = Find-Python"
-    propagation = "$env:PYTHON = $PythonCommand"
-    local_verify = (
-        'Invoke-PowerShellStep "local verification wrapper" '
-        '(Join-Path $RepoRoot "scripts/run_local_verify.ps1")'
-    )
-    release_generation = 'Invoke-PythonStep "release manifest generation"'
-    clean_tree = "Assert-CleanGitTree"
-    sbom_generation = 'Invoke-OptionalPythonScript "optional SBOM generation"'
-    provenance_generation = 'Invoke-OptionalPythonScript "optional provenance generation"'
-    checksum_generation = 'Invoke-PythonStep "final checksum generation"'
-    checksum_verification = 'Invoke-PythonStep "checksum verification"'
-    assert release.count(selector) == 1
-    assert (
-        release.index(selector)
-        < release.index(propagation)
-        < release.rindex(clean_tree)
-        < release.index(local_verify)
-        < release.index(release_generation)
-        < release.index(report_refresh)
-        < release.index(sbom_generation)
-        < release.index(provenance_generation)
-        < release.index(checksum_generation)
-        < release.index(checksum_verification)
-    )
-    assert "--allow-missing" not in release
-    assert release.count("scripts/generate_checksums.py") == 2
 
 
 def test_local_wrapper_defaults_to_full_and_excludes_no_tests() -> None:
@@ -1077,73 +971,6 @@ def test_local_wrapper_sanitizes_git_environment_for_every_child(
     assert Path(observed[-1]).is_absolute()
 
 
-def test_release_wrapper_sanitizes_environment_before_first_git_command(
-    tmp_path: Path,
-) -> None:
-    scripts = tmp_path / "scripts"
-    write(
-        scripts / "run_release_verify.ps1",
-        Path("scripts/run_release_verify.ps1").read_text(encoding="utf-8"),
-    )
-    write(
-        scripts / "run_local_verify.ps1",
-        Path("scripts/run_local_verify.ps1").read_text(encoding="utf-8"),
-    )
-    shim_dir = tmp_path / "shim"
-    git_log = tmp_path / "release-git-environment.log"
-    python_log = tmp_path / "release-python.log"
-    write(
-        shim_dir / "git.cmd",
-        _environment_probe_batch("CODEX_TEST_GIT_LOG", exit_code=97),
-    )
-    write(
-        shim_dir / "python.cmd",
-        '@echo off\r\n>>"%CODEX_TEST_PYTHON_LOG%" echo %*\r\nexit /b 0\r\n',
-    )
-    environment = os.environ.copy()
-    environment.update(
-        {
-            "PATH": str(shim_dir) + os.pathsep + environment["PATH"],
-            "PYTHON": str(shim_dir / "python.cmd"),
-            "CODEX_TEST_GIT_LOG": str(git_log),
-            "CODEX_TEST_PYTHON_LOG": str(python_log),
-            "GIT_DIR": str(tmp_path / "hostile.git"),
-            "GIT_INDEX_FILE": str(tmp_path / "hostile.index"),
-            "GIT_WORK_TREE": str(tmp_path / "hostile-worktree"),
-            "GIT_CONFIG_PARAMETERS": "hostile",
-            "GIT_CONFIG_COUNT": "8",
-            "GIT_CONFIG_KEY_7": "core.hooksPath",
-            "GIT_CONFIG_VALUE_7": str(tmp_path / "hostile-hooks"),
-        }
-    )
-    result = subprocess.run(
-        [
-            "powershell.exe",
-            "-NoProfile",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            str(scripts / "run_release_verify.ps1"),
-        ],
-        cwd=tmp_path,
-        env=environment,
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-
-    assert result.returncode == 97
-    records = _parse_environment_probe(git_log)
-    assert len(records) == 1
-    assert records[0]["ARGS"] == "status --porcelain=v1 --untracked-files=all"
-    _assert_hermetic_git_probe(records[0], tmp_path)
-    python_invocations = python_log.read_text(encoding="utf-8").splitlines()
-    assert len(python_invocations) == 1
-    assert "scripts/verify_dev_environment.py" in python_invocations[0]
-    assert not (tmp_path / "artifacts").exists()
-
-
 def test_local_wrapper_lanes_select_the_same_complete_suite(
     tmp_path: Path,
 ) -> None:
@@ -1313,34 +1140,28 @@ def test_local_wrapper_rejects_unknown_lane_before_execution(tmp_path: Path) -> 
     assert not argument_log.exists()
 
 
-def test_release_remains_full_and_hosted_verification_uses_core() -> None:
-    release = Path("scripts/run_release_verify.ps1").read_text(encoding="utf-8")
+def test_hosted_verification_uses_core() -> None:
     workflow = Path(".github/workflows/local-verify.yml").read_text(encoding="utf-8")
 
-    assert "-Lane Routine" not in release
     assert "-Lane Routine" not in workflow
     assert "-m pytest tests --durations=50 -rs" in workflow
     assert "cache-dependency-path: requirements-dev.lock" in workflow
 
 
 def test_eval_policy_docs_define_manual_console_integration_boundary() -> None:
-    decision = Path("docs/EVAL_INTEGRATION_DECISION.md").read_text(encoding="utf-8")
     policy = Path("docs/EVAL_POLICY.md").read_text(encoding="utf-8")
     ci_policy = Path("docs/CI_POLICY.md").read_text(encoding="utf-8")
-    report_plan = Path("docs/EVAL_REPORT_INTEGRATION_PLAN.md").read_text(encoding="utf-8")
-    design = Path("docs/MINIMAL_EVAL_HARNESS_DESIGN.md").read_text(encoding="utf-8")
     verification = Path("docs/VERIFICATION.md").read_text(encoding="utf-8")
     limitations = Path("docs/KNOWN_LIMITATIONS.md").read_text(encoding="utf-8")
 
-    assert "MANUAL_LOCAL_VERIFY_CONSOLE_EVAL_APPROVED" in decision
     assert "MANUAL_LOCAL_VERIFY_CONSOLE_EVAL_APPROVED" in policy
-    for text in [decision, policy, ci_policy, report_plan, design, verification, limitations]:
+    for text in [policy, ci_policy, verification, limitations]:
         assert "python scripts/run_eval.py" in text
         assert "quality_gate.py" in text
-    for text in [decision, policy, ci_policy, report_plan, verification]:
+    for text in [policy, ci_policy, verification]:
         assert "workflow_dispatch" in text
         assert "contents: read" in text
-    for text in [decision, policy, ci_policy, report_plan, design, verification]:
+    for text in [policy, ci_policy, verification]:
         normalized = " ".join(text.lower().split())
         assert any(
             phrase in normalized
@@ -2217,29 +2038,6 @@ def test_quality_gate_json_caught_execution_error_is_a_safe_fail(
     assert unsafe_detail in captured.err
 
 
-def test_core_quality_gate_ignores_optional_release_defects(
-    tmp_path: Path,
-) -> None:
-    minimal_repo(tmp_path)
-    for example_name, profile in example_gate.REQUIRED_EXAMPLES.items():
-        write_valid_example(tmp_path, example_name, profile)
-    write(
-        tmp_path / generate_checksums.REQUIRED_RELEASE_ARTIFACTS[-1],
-        "changed after checksum\n",
-    )
-
-    summary = run_quality_gate(tmp_path)
-
-    assert summary.passed is True
-    checksums_path = tmp_path / generate_checksums.DEFAULT_CHECKSUMS_PATH
-    passed, _ = generate_checksums.verify_checksums(
-        tmp_path,
-        tmp_path / generate_checksums.DEFAULT_MANIFEST_PATH,
-        checksums_path,
-    )
-    assert passed is False
-
-
 # Compare the public wrapper's report with independently observed child calls.
 def _run_local_json_probe(tmp_path: Path, *, lane: str = "Core", mode: str = "success",
                           basetemp: bool = False, invalid_root: bool = False):
@@ -2620,12 +2418,12 @@ def test_directory_link_capture_preserves_non_ascii_output(
         remove_directory_link(link)
 
 
-@pytest.mark.parametrize("mode", ["pass", "gate", "replace", "unexpected", "interrupt", "release", "checksum", "missing", "late"])
+@pytest.mark.parametrize("mode", ["pass", "gate", "replace", "unexpected", "interrupt", "missing", "late"])
 def test_wrapper_retains_until_last_success(tmp_path: Path, mode: str) -> None:
     repo = tmp_path / "repo"
     parent = tmp_path / "runs"
     parent.mkdir()
-    for name in ("scripts/run_local_verify.ps1", "scripts/run_release_verify.ps1",
+    for name in ("scripts/run_local_verify.ps1",
                  "scripts/verification_temp.py", "tests/conftest.py"):
         write(repo / name, Path(name).read_text(encoding="utf-8"))
     write(repo / "tests/test_fixture.py",
@@ -2635,7 +2433,7 @@ def test_wrapper_retains_until_last_success(tmp_path: Path, mode: str) -> None:
           "    (tmp_path / 'test.db').write_bytes(b'synthetic')\n"
           + ("def test_next():\n    next(Path(Path('root.txt').read_text()).rglob('test.db')).with_name('foreign').write_text('keep')\n" if mode == "late" else "")
           + ("    raise KeyboardInterrupt\n" if mode == "interrupt" else ""))
-    for name in ("verify_dev_environment", "render_template", "generate_manifest"):
+    for name in ("verify_dev_environment", "render_template"):
         write(repo / f"scripts/{name}.py", "pass\n")
     write(repo / "scripts/run_eval.py",
           "pass\n" if mode == "missing" else
@@ -2649,27 +2447,16 @@ def test_wrapper_retains_until_last_success(tmp_path: Path, mode: str) -> None:
           + {"gate": "raise SystemExit(23)\n",
              "replace": "root.rename('saved'); root.mkdir(); (root/'user').write_text('keep')\n",
              "unexpected": "(root/'user').write_text('keep')\n"}.get(mode, ""))
-    release = mode in ("release", "checksum")
-    if release:
-        write(repo / "artifacts/eval-report.json", "{}")
-        write(repo / "scripts/generate_checksums.py",
-              "from pathlib import Path\nassert Path(Path('root.txt').read_text()).exists()\n"
-              + ("raise SystemExit(22)\n" if mode == "checksum" else ""))
-        write(tmp_path / "git.cmd", "@echo off\nexit /b 0\n")
     command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-               "scripts/run_release_verify.ps1" if release else "scripts/run_local_verify.ps1",
-               "-PytestBaseTempRoot", str(parent)]
-    if not release:
-        command.append("-Json")
+               "scripts/run_local_verify.ps1",
+               "-PytestBaseTempRoot", str(parent), "-Json"]
     result = subprocess.run(command, cwd=repo, capture_output=True, timeout=60,
-                            env=dict(os.environ, PYTHON=sys.executable,
-                                     PATH=str(tmp_path) + os.pathsep + os.environ["PATH"]))
-    if not release:
-        assert json.loads(result.stdout)["exit_code"] == result.returncode
-        assert str(parent).encode() not in result.stdout
+                            env=dict(os.environ, PYTHON=sys.executable))
+    assert json.loads(result.stdout)["exit_code"] == result.returncode
+    assert str(parent).encode() not in result.stdout
     root = Path((repo / "root.txt").read_text())
     assert root.parent == parent
-    if mode in ("pass", "release"):
+    if mode == "pass":
         assert result.returncode == 0 and not list(parent.iterdir()), result.stderr
     else:
         assert result.returncode != 0 and str(root).encode() in result.stderr
@@ -2679,8 +2466,6 @@ def test_wrapper_retains_until_last_success(tmp_path: Path, mode: str) -> None:
             assert next(root.rglob("test.db")).read_bytes() == b"synthetic"
         if mode == "late":
             assert next(root.rglob("foreign")).read_text() == "keep"
-        if mode == "checksum":
-            assert Path(f"{root}-report").is_dir()
         if mode not in ("interrupt", "missing", "late"):
             assert Path(f"{root}-eval").is_dir()
 

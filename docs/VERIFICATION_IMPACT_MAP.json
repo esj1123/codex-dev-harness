@@ -12,14 +12,6 @@
       ],
       "kind": "manual_review"
     },
-    "checksum_verify": {
-      "argv": [
-        "python",
-        "scripts/generate_checksums.py",
-        "--verify"
-      ],
-      "kind": "command"
-    },
     "focused_pytest": {
       "argv": [
         "python",
@@ -105,13 +97,11 @@
     "full_pytest",
     "standalone_eval",
     "quality_gate",
-    "checksum_verify",
     "render_dry_runs"
   ],
   "planner_id": "verification_plan",
   "rules": [
     {
-      "checksum_check_required": false,
       "command_ids": [
         "full_pytest"
       ],
@@ -125,7 +115,6 @@
         "pytest.ini",
         "requirements-dev.lock",
         "requirements-dev.txt",
-        "scripts/generate_checksums.py",
         "scripts/quality_gate.py",
         "scripts/repo_path_policy.py",
         "scripts/run_local_verify.ps1",
@@ -137,7 +126,6 @@
       "rule_id": "pytest_infrastructure_full_regression"
     },
     {
-      "checksum_check_required": false,
       "command_ids": [],
       "integration_owner_required": true,
       "match_kind": "exact",
@@ -161,7 +149,6 @@
       "rule_id": "central_authority_exact"
     },
     {
-      "checksum_check_required": false,
       "command_ids": [],
       "integration_owner_required": true,
       "match_kind": "prefix",
@@ -176,7 +163,6 @@
       "rule_id": "central_integration_prefix"
     },
     {
-      "checksum_check_required": false,
       "command_ids": [],
       "integration_owner_required": true,
       "match_kind": "exact",
@@ -190,7 +176,6 @@
       "rule_id": "work_package_prompt_contracts"
     },
     {
-      "checksum_check_required": false,
       "command_ids": [],
       "integration_owner_required": false,
       "match_kind": "exact",
@@ -204,7 +189,6 @@
       "rule_id": "render_surface_exact"
     },
     {
-      "checksum_check_required": false,
       "command_ids": [],
       "integration_owner_required": false,
       "match_kind": "prefix",
@@ -219,7 +203,6 @@
       "rule_id": "render_surface_prefix"
     },
     {
-      "checksum_check_required": false,
       "command_ids": [
         "focused_pytest"
       ],
@@ -234,7 +217,6 @@
       "rule_id": "scripts_and_tests"
     },
     {
-      "checksum_check_required": false,
       "command_ids": [],
       "integration_owner_required": false,
       "match_kind": "prefix",
@@ -246,7 +228,6 @@
       "rule_id": "documentation"
     },
     {
-      "checksum_check_required": false,
       "command_ids": [],
       "integration_owner_required": false,
       "match_kind": "exact",
@@ -262,52 +243,6 @@
       ],
       "render_check_required": false,
       "rule_id": "root_markdown"
-    },
-    {
-      "checksum_check_required": true,
-      "command_ids": [
-        "checksum_verify"
-      ],
-      "integration_owner_required": true,
-      "match_kind": "exact",
-      "minimum_tier": "V2",
-      "patterns": [
-        "artifacts/release-manifest.json",
-        "artifacts/checksums.sha256",
-        "artifacts/sbom.spdx.json",
-        "artifacts/sbom.cdx.json",
-        "artifacts/provenance.intoto.jsonl",
-        "artifacts/eval-report.json",
-        "scripts/gates/checksum_verify_gate.py"
-      ],
-      "render_check_required": false,
-      "rule_id": "release_artifact_control_surface"
-    },
-    {
-      "checksum_check_required": true,
-      "command_ids": [
-        "checksum_verify",
-        "focused_pytest"
-      ],
-      "integration_owner_required": false,
-      "match_kind": "exact",
-      "minimum_tier": "V1",
-      "patterns": [
-        "scripts/generate_manifest.py",
-        "scripts/generate_checksums.py",
-        "scripts/generate_sbom.py",
-        "scripts/generate_provenance.py",
-        "scripts/run_eval.py",
-        "scripts/run_release_verify.ps1",
-        "tests/test_generate_manifest.py",
-        "tests/test_generate_checksums.py",
-        "tests/test_generate_sbom.py",
-        "tests/test_generate_provenance.py",
-        "tests/test_run_eval.py",
-        "tests/test_checksum_verify_gate.py"
-      ],
-      "render_check_required": false,
-      "rule_id": "release_checksum_surface"
     }
   ],
   "schema_version": "1",

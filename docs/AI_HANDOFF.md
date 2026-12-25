@@ -38,10 +38,6 @@ global instructions remain applicable.
 - Optional bounded state/evidence closeout:
   `scripts/task_evidence_summary.py`; target-owned exact selectors and bindings
   supply meaning. See `docs/LOCAL_USAGE.md#bounded-closeout-state-and-usage`.
-- Downstream task contract check, read-only:
-  `python scripts/downstream_task_contract_validator.py --contract <JSON_PATH> --contract-kind synthetic|filled --dry-run [--json]`.
-  It reads only the given JSON; it does not inspect a downstream repository or
-  authenticate approval evidence.
 - Verification impact planning:
   `scripts/verification_plan.py`
 - Core-only quality gate:
@@ -50,8 +46,6 @@ global instructions remain applicable.
   `scripts/run_local_verify.ps1`
 - Manual `HOSTED_EXACT_SHA (V3)` verification:
   `.github/workflows/local-verify.yml`
-- Selected manual release-evidence export contract:
-  `manual_github_release_evidence_export` (implementation state in `STATUS.md`)
 
 Ignored package, trial, and checkpoint envelopes under `local/` remain local
 control-plane evidence. They do not authenticate approval and must not contain
@@ -72,12 +66,6 @@ Historical observations do not update current refs or grant successor action.
 
 - Structural PASS does not grant execution or side-effect permission.
 - A frozen contract change stops with `CONTRACT_CHANGE_REQUIRED`.
-- Read `STATUS.md` for the tracked release bundle's current state. Keep the
-  source-basis commit, artifact-containing commit, local Git state, transient
-  transport context, and publication authority distinct.
-- The selected manual GitHub export capability does not authorize automatic
-  triggers, durable distribution, tag, signing, publication, deployment,
-  `origin/main` mutation, or downstream access.
 - Push, workflow dispatch, release, upload, downstream access,
   and live/private data use require separate authority.
 - Tracked authority does not store workflow run IDs.

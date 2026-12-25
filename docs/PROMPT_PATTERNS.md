@@ -137,7 +137,6 @@ the task or applicable policy requires one:
 | `prompts/task_contract/task_contract.md` | a task needs a detailed scope; package and execution sections apply only under their stated conditions |
 | `prompts/task_contract/critic_review.md` | requesting review-only correctness, safety, scope, and evidence review |
 | `prompts/task_contract/verification_closeout.md` | recording changed files, commands, evidence, safety checks, risks, and next step |
-| `prompts/task_contract/release_summary.md` | summarizing release state without creating tags, moving tags, publishing, or generating artifacts |
 
 These prompt templates do not grant approval by themselves.
 

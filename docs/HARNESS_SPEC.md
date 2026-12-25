@@ -48,9 +48,8 @@ Normal local verification is read-only with respect to tracked evidence and
 runs pytest, standalone eval, quality gates, and profile dry-runs. Impact
 planning adds only the checks required by changed paths.
 
-Release verification is a separate artifact-writing path and requires explicit
-authorization. Remote verification is manual, exact-SHA, read-only, and does
-not upload artifacts.
+Remote verification is manual, exact-SHA, read-only, and does not upload
+artifacts.
 
 ## Extension Rule
 
