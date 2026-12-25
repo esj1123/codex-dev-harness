@@ -6,12 +6,14 @@ codex-dev-harness
 
 ## Product Category
 
-AI-assisted work guidance and project initialization templates, with governed
-coding and integration tools.
+A standalone reference for an AI-assisted work pipeline, with project
+initialization templates and governed coding and integration tools.
 
 ## Purpose
 
-Provide a reusable documentation-first baseline for projects where AI/Codex helps inspect, modify, verify, and hand off software work.
+Show how to take a request through scoping, read-only inspection, work, checks,
+independent review, approval, and closeout. Other projects may consult it, but it
+holds no other project's state and requires no connection to one.
 
 ## Target Users
 

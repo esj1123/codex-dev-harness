@@ -125,7 +125,7 @@ Omitting `--package-root` preserves the existing same-root behavior. External
 package location does not change work-package schema version `3`, the selected
 verification tier, the package bytes, or the resulting `plan_digest`.
 
-Downstream pilot packages and safe closeout summaries may be retained under
+Packages for another repository and safe closeout summaries may be retained under
 ignored `local/downstream-pilots/<safe-target-alias>/`. They are local control-
 plane evidence only. They must not contain absolute paths, host or account
 identifiers, runtime executable paths, raw commands or logs, prompts,
@@ -137,7 +137,7 @@ approval, integration, release, or deployment.
 
 - Requested files exist.
 - README and AGENTS read order match.
-- Historical P0 docs-only scope is described as completed baseline.
+- README presents the work pipeline first and no other project's state.
 - Render script exists and supports dry-run rendering.
 - Quality gate implementation exists.
 - Required root documents exist.
@@ -423,10 +423,6 @@ Run:
 
 No mode flag is also a preview. An actual target write requires explicit
 `--apply`; `--force` is valid only with `--apply`.
-
-## Historical P0 Verification
-
-P0 used policy-level verification only. At that time, render scripts, quality gates, and examples were intentionally absent. That is historical context, not the current state.
 
 ## Verification Mesh
 

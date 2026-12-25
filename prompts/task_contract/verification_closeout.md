@@ -240,9 +240,3 @@ recommendation neither adopts a next step nor authenticates authorization.
 - integration-owner disposition.
 
 A closeout, recommendation or branch-local `STATUS.md` cannot adopt itself.
-Historical H01/H02 note, relevant only when those records are referenced:
-The H01 closeout itself remains `PROPOSED / PENDING INTEGRATION` and its
-next-step authority remains `ADVISORY`.
-
-H02 fields preserve H01 authority; they adopt neither H01, the verification UX
-basis nor any next step.

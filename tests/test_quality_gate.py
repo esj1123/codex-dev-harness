@@ -352,13 +352,11 @@ def test_operational_docs_match_current_state() -> None:
         "Renderer apply": "`READY`",
         "External control-plane packages": "`HARDENED / EXTERNAL CONTROL-PLANE ROOT VALIDATED`",
         "Read-only environment diagnostic": "`IMPLEMENTED / EXACT-SHA LOCALLY VERIFIED / LOCALLY ADOPTED`",
-        "Downstream target closeout": "`STOCK / RSID / LAUNCHPAD LOCAL CHECKPOINTS COMPLETE`",
     }
     for surface, state in expected_capability_states.items():
         assert f"| {surface} | {state} |" in capability_section
 
     assert "Durable audit automation | Held" in roadmap
-    assert "Loxfs remains evidence-only by default" in roadmap
     assert "exact-F" not in status
     assert "### F —" not in status
     current_state_docs = {
@@ -401,7 +399,6 @@ def test_operational_docs_match_current_state() -> None:
     ]:
         assert non_adopting_evidence in closeout
     assert "cannot adopt itself" in closeout
-    assert "H01 closeout itself remains `PROPOSED / PENDING INTEGRATION`" in normalized_closeout
     for hosted_field in [
         "Workflow repository identity:",
         "Harness workflow SHA:",
@@ -494,7 +491,7 @@ def test_current_authority_is_manifest_driven() -> None:
     assert "GitHub Actions workflow is not installed" not in handoff
     assert "recommended next work is Phase 3" not in handoff
     assert "## State And Evidence Navigation" in handoff
-    assert "../ACCEPTANCE_TRACE.md#historical-local-checkpoints" in handoff
+    assert "../ACCEPTANCE_TRACE.md#trace-authority" in handoff
     assert re.search(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])", handoff) is None
     assert re.search(r"\b\d+ passed\b", handoff) is None
 
@@ -608,18 +605,13 @@ def test_protocol_namespace_ownership_is_unambiguous_in_current_policy() -> None
     assert "Hardened; refresh required" not in roadmap
 
 
-def test_acceptance_trace_is_historical_through_last_existing_checkpoint() -> None:
+def test_acceptance_trace_points_to_history_without_other_project_records() -> None:
     text = Path("ACCEPTANCE_TRACE.md").read_text(encoding="utf-8")
 
-    assert "AT-001 through AT-282 are preserved as historical" in text
     assert "`docs/AUTHORITY_MANIFEST.json`" in text
-    assert "| AT-281 | current checkpoint |" in text
-    assert text.count("| AT-282 | current checkpoint |") == 1
-    assert "| AT-283 |" not in text
-    assert text.count("\n## Historical Local Checkpoints\n") == 1
-
-    history = text.split("\n## Historical Local Checkpoints\n", 1)[1]
-    assert "CURRENT LOCAL MAIN /" not in history
+    assert "## Trace Authority" in text
+    assert "`git show 2da190f:ACCEPTANCE_TRACE.md`" in text
+    assert "| AT-" not in text
 
 
 def test_local_verify_runs_console_eval_with_narrow_boundary() -> None:

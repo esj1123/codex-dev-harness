@@ -513,6 +513,8 @@ Run:
 
 1. Create or choose a separate target project folder outside this template repository.
 2. Create a target-specific `template.config.yml` based on `template.config.example.yml`.
+   Start with `render.tier: minimal` and move to `standard` or `full` only when the
+   project needs those documents. The example uses `full`, the compatibility default.
 3. Run render with no mode flag or with the compatible `--dry-run` preview.
 4. Review the expected output paths.
 5. Run render with explicit `--apply` only after confirming the target folder is correct.

@@ -40,7 +40,7 @@ These base documents are the preferred way to support complex downstream project
 
 | candidate | treatment | rationale |
 |---|---|---|
-| scenario simulator design | downstream application candidate, not a built-in profile | It needs source indexing, boundary control, phase planning, and approval records, but does not yet prove a reusable profile category |
+| simulator design | downstream application candidate, not a built-in profile | It needs source indexing, boundary control, phase planning, and approval records, but does not yet prove a reusable profile category |
 | local automation tool | downstream application candidate | Use base template plus existing profiles when a runtime match exists |
 | documentation-only planning repo | downstream application candidate | Use base template without runtime-specific profile expansion |
 

@@ -5,23 +5,11 @@
 `AI_Readiness_Scanner_v0` is a standalone local-first scanner for checking
 which expected governance evidence its fixed names and keywords recognize.
 
-The scanner is intended to support future onboarding and review of repositories
-such as:
-
-- `codex-dev-harness`
-- `Scenario-Simulator`
-- `RSID-Inspection`
-- `outlook-history-view`
-- `stock`
+The scanner supports onboarding and review of any local repository.
 
 The v0 scanner is read-only by design. It summarizes recognized evidence,
 unconfirmed surfaces and path-level risk indicators. It cannot decide whether
 a repository is deficient or whether an AI/Codex worker may start work.
-
-Stage 5B may use scanner thinking for target-repo selection, but this document
-does not execute a sibling-repository scan. The current Stage 5B handoff selects
-`stock` as the first practical probe candidate and treats it as a broker/finance
-risk target requiring stricter no-live-action boundaries.
 
 ## Non-goals
 
@@ -30,7 +18,7 @@ risk target requiring stricter no-live-action boundaries.
 - product feature implementation
 - application code generation
 - live target writes
-- PLC, device, RSID, Outlook, broker, or vault mutation
+- PLC, device, mail, broker, or vault mutation
 - CI workflow creation or installation
 - RAG implementation
 - vector databases, embeddings, model calls, or external service calls
@@ -155,7 +143,6 @@ The scanner should define conservative path- and keyword-based flags for:
 - Outlook or mail
 - broker or finance
 - vault or Obsidian
-- RSID
 - credentials or secrets
 - generated artifacts
 - external services
@@ -248,8 +235,6 @@ Future phases remain approval-gated:
 - optional generated reports outside the scanned target repository
 
 Sibling repository scanning must be explicit, read-only, and path-specific.
-Stage 5B target selection names `stock`, but does not itself run the scanner
-against `stock`.
 
 ## Acceptance criteria for current scanner scope
 

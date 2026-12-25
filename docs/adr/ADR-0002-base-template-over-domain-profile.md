@@ -8,7 +8,7 @@ Accepted.
 
 The template may be used for many project types. Creating a profile for every downstream application type would make the repository harder to maintain and would blur the line between a template system and application-specific design.
 
-Scenario simulator work is a downstream application candidate, not a built-in profile by default.
+Domain work such as simulator design is a downstream application candidate, not a built-in profile by default.
 
 ## Decision
 
@@ -20,5 +20,5 @@ Do not create a domain-specific profile unless repeated use proves a durable, sa
 
 - `SOURCE_INDEX.md`, `PROJECT_BOUNDARY.md`, `DATA_SCOPE.md`, `PHASE_PLAN.md`, and `APPROVALS.md` are base templates.
 - Existing profiles remain regression/example variants.
-- Scenario simulator adaptation is documented as downstream usage.
+- Domain adaptation such as simulator design is documented as downstream usage.
 - Profile additions are approval-gated side effects.

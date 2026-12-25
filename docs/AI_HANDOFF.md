@@ -58,9 +58,9 @@ Read `STATUS.md` for the next sequencing recommendation; policy holds remain in
 `SAFETY_POLICY.md`. Core readiness and structural evidence do not imply
 provider or model execution.
 
-Read [Historical Local Checkpoints](../ACCEPTANCE_TRACE.md#historical-local-checkpoints)
-for source-bound local closeouts, recovery results, and earlier HOLDs.
-Historical observations do not update current refs or grant successor action.
+Earlier checkpoints are in Git history; see
+[ACCEPTANCE_TRACE](../ACCEPTANCE_TRACE.md#trace-authority). Historical
+observations do not update current refs or grant successor action.
 
 ## Required Boundaries
 
@@ -72,18 +72,15 @@ Historical observations do not update current refs or grant successor action.
 
 ## Task Handoff
 
-No task is in progress here; `STATUS.md` names the current work. Completed
-engineering-skill, workflow-guidance and closeout-reader work is recorded in
-[Historical Local Checkpoints](../ACCEPTANCE_TRACE.md#historical-local-checkpoints).
+No task is in progress here; `STATUS.md` names the current work.
 Installed skill copies are distributions: they do not prove automatic selection
 or adoption by existing sessions.
 
-Launchpad adoption is target-owned. Preserve the existing checkout under
-`local/worktrees/launchpad-verification-artifacts`: Launchpad pins its exact
-commit, and that commit is not on `main` or the remote. Leave it in place until
-the target owner authorizes an exact successor pin and caller change and the
-target's current acceptance inputs are revalidated against it. Office, protected
-inputs, remote, Hosted and release remain outside this local handoff.
+This repository records no other project's state. Ignored `local/` may still
+hold checkouts or records that exist nowhere else and are used outside this
+repository. Leave such a checkout in place until the owner of the work that uses
+it authorizes an exact successor commit and caller change, and that work's
+current acceptance inputs are revalidated against the successor.
 
 Use the manifest's `handoff` conditional group for this file. Before continuing,
 re-read `STATUS.md`, run the verification plan for the intended diff, and

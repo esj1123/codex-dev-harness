@@ -1,81 +1,51 @@
 # codex-dev-harness
 
-Reusable guidance and project templates for AI/Codex inspection, document work,
-and coding, with explicit scope and safety boundaries.
+AI에게 일을 맡길 때 참고하는 **작업 파이프라인 레퍼런스**입니다. 특정 프로젝트에
+속하지 않으며, 다른 프로젝트의 상태나 기록을 담지 않습니다. 다른 프로젝트에서는
+필요한 단계만 참고하고, 그 프로젝트의 규칙을 우선합니다.
 
-## Start From The Requested Result
+## 작업 파이프라인
 
-For work in a target project, follow its instructions and choose the relevant
-short pattern. Infer the route from the requested result; users need not fill
-out a workflow questionnaire.
+| 단계 | 하는 일 | 참고할 곳 |
+|---|---|---|
+| 1. 요청 정리 | 원하는 결과, 범위, 건드리지 말 것을 정한다 | [작업 요청 구성](docs/PROMPT_PATTERNS.md#basic-task-contract-structure) |
+| 2. 확인 | 고치기 전에 자료와 현재 상태를 읽기만 한다 | [조사와 검토](docs/PROMPT_PATTERNS.md#pattern-review-only-task) |
+| 3. 작업 | 정한 범위 안에서 문서, 도면, 코드를 만든다 | 아래 [작업 종류별 안내](#작업-종류별-안내) |
+| 4. 검사 | 바뀐 부분에 맞는 검사를 하고, 안 한 검사는 안 했다고 적는다 | [결과별 기본 검사](docs/PROMPT_PATTERNS.md#choose-the-requested-result) |
+| 5. 독립 검토 | 위험이 큰 변경은 만든 사람이 아닌 쪽이 원자료와 대조한다 | [검토 요청 양식](prompts/task_contract/critic_review.md) |
+| 6. 승인과 반영 | 삭제, 외부 전송, 커밋, 배포는 각각 승인받고 한다 | [안전 순서](docs/SAFETY_POLICY.md#required-order), [사람 승인](docs/HUMAN_APPROVALS.md) |
+| 7. 마무리 | 결과, 검사한 것, 남은 결정을 짧게 알린다 | [마무리 보고 양식](prompts/task_contract/verification_closeout.md) |
 
-| Requested result | Start here |
+간단한 질문이나 작은 수정은 필요한 단계만 거칩니다. 모든 단계와 양식을 채울
+필요는 없습니다.
+
+## 작업 종류별 안내
+
+| 원하는 결과 | 참고할 곳 |
 |---|---|
-| Explain, investigate, compare, or review | [Inspection and review](docs/PROMPT_PATTERNS.md#pattern-review-only-task) |
-| Write or revise a document in its existing format | [Document work](docs/PROMPT_PATTERNS.md#pattern-documentation-only-task) |
-| Author engineering content, derive a design, or coordinate related documents | [Engineering documents](docs/workflows/harness-engineering-documents/SKILL.md) |
-| Create or revise an editable engineering drawing | [Engineering diagrams](docs/workflows/harness-engineering-diagrams/SKILL.md) |
-| Review engineering adequacy, evidence, or change impact | [Engineering review](docs/workflows/harness-engineering-review/SKILL.md) |
-| Change code or automation | [Implementation](docs/PROMPT_PATTERNS.md#pattern-implementation-task) |
-| Initialize a new project | [Local usage and rendering](docs/LOCAL_USAGE.md); select a base template and an applicable technology profile |
+| 설명, 조사, 비교, 검토 | [Inspection and review](docs/PROMPT_PATTERNS.md#pattern-review-only-task) |
+| 기존 양식의 문서 작성과 수정 | [Document work](docs/PROMPT_PATTERNS.md#pattern-documentation-only-task) |
+| 설계서, 계산서 등 기술 문서 | [Engineering documents](docs/workflows/harness-engineering-documents/SKILL.md) |
+| 편집 가능한 기술 도면 | [Engineering diagrams](docs/workflows/harness-engineering-diagrams/SKILL.md) |
+| 기술 적합성, 근거, 변경 영향 검토 | [Engineering review](docs/workflows/harness-engineering-review/SKILL.md) |
+| 코드와 자동화 변경 | [Implementation](docs/PROMPT_PATTERNS.md#pattern-implementation-task) |
+| 새 프로젝트 시작 | [Local usage and rendering](docs/LOCAL_USAGE.md#applying-to-a-new-target-project) |
 
-Common guidance covers the goal, scope, existing decisions, protected inputs,
-necessary checks, and useful result. More detailed contracts are conditional;
-using a template does not require every Harness tool or evidence field.
+요청할 때는 이렇게 말하면 됩니다.
 
-The three optional engineering skills share one repository source for Codex and
-Claude. See [workflow selection and installation](docs/PROMPT_PATTERNS.md#optional-workflow-skills)
-for triggers, personal installation paths, and the deferred education and legacy
-analysis designs. Installing a skill does not change a project's documents or pin.
-Select only the document family, design perspective, stage and file guidance
-needed by the task. Electrical/I/O and CAD are conditional specializations;
-ordinary edits do not require a design pipeline or independent review by default.
+```text
+CODEX HARNESS의 도면 안내를 참고해서 이 구성도를 고쳐 줘.
+CODEX HARNESS의 파이프라인 순서대로 이 프로그램을 수정해 줘.
+```
 
-For changes to the Harness itself, use the Read Order below, then
-[change control](docs/CHANGE_CONTROL.md) and [verification](docs/VERIFICATION.md).
-These repository maintenance checks are distinct from a target document's
-content and acceptance checks.
+기술 문서, 도면, 검토 안내는 개인용 스킬로도 설치할 수 있습니다. 방법은
+[workflow selection and installation](docs/PROMPT_PATTERNS.md#optional-workflow-skills)에
+있습니다.
 
-## Current State
+---
 
-The repository has moved beyond the historical P0 docs-only baseline. It currently includes:
-
-- Root contract documents.
-- Base markdown templates.
-- Profile templates for `python_cli`, `csharp_desktop`, and `plc_or_device_tool`.
-- A config-driven render script.
-- A base quality gate.
-- Minimal example skeletons under `examples/`.
-- Tests for render and gate behavior.
-- A compact capability-selection roadmap that records implemented, held, and
-  candidate capabilities without duplicating phase history.
-- Work-package v3 preflight/postflight controls with case-insensitive and
-  parent/child path conflict detection, frozen contract surfaces, and explicit
-  non-authentication of structural PASS results.
-- A completed first greenfield application pilot proving two disjoint feature
-  lanes, integration, synthetic E2E evaluation, and cleanup.
-
-No downstream application code, PLC/device code, live target configuration,
-secrets, or private raw input is included in this harness repository.
-
-## Historical P0 Scope
-
-P0 was the initial docs-only baseline.
-
-In scope at P0:
-- Define the baseline repo contract.
-- Define read order and AI/Codex operating rules.
-- Define product, MVP, roadmap, status, acceptance trace, safety, verification, and handoff documents.
-- Provide base markdown templates.
-
-Out of scope at P0:
-- Render scripts.
-- Quality gate implementation.
-- Example projects.
-- Real application code.
-- Secrets, private inputs, or live system configuration.
-
-Those items are no longer described as current absence. Render script, quality gate, profile templates, and example skeletons now exist.
+The rest of this file is for maintaining the Harness repository itself. These
+checks do not apply to a target project that only refers to the pipeline.
 
 ## Read Order
 
@@ -103,41 +73,22 @@ Other unlisted documents are non-authoritative reference material.
 | Role | Existing location and use |
 |---|---|
 | Product and maintenance authority | Root contracts and `docs/AUTHORITY_MANIFEST.json`; `STATUS.md` owns current sequencing |
-| Work guidance | `docs/PROMPT_PATTERNS.md` and `prompts/task_contract/`; short patterns first, detailed sections when applicable |
+| Work guidance | `docs/PROMPT_PATTERNS.md`, `docs/workflows/` and `prompts/task_contract/`; short patterns first, detailed sections when applicable |
 | Project initialization | `templates/`, `profiles/`, `examples/`, and `template.config.example.yml`; profiles describe technology environments |
-| Execution and verification tools | `scripts/`, `scripts/gates/`, `tests/`, `evals/`, and `.github/workflows/`; use for the selected implementation or maintenance scope |
+| Execution and verification tools | `scripts/`, `scripts/gates/`, `tests/`, `evals/`, and `.github/workflows/` |
 | Policies and current capability guidance | `docs/`; follow the existing manifest classifications and capability states |
 | Evidence schemas | `audits/`; shape definitions only, not logging automation |
-| Local task records | Ignored `local/`; keep necessary existing-format evidence without adding a new tracking system |
+| Local task records | Ignored `local/`; never published or treated as current authority |
 
-Historical P0 templates remain supported initialization assets. Superseded phase
-records and unused held capabilities are removed from the tree; Git history
-keeps them, and `ACCEPTANCE_TRACE.md` may still name them.
-
-## Core Principles
-
-- One-agent-first: begin with one accountable AI/Codex worker before adding orchestration.
-- Read-only first: inspect and summarize before changing files.
-- Explicit side-effect boundary: live writes, deletes, moves, external sends, database writes, and device actions require explicit confirmation.
-- Relevant verification: check the requested result and affected surface; apply repository integration checks when its policy requires them.
-- Private data protection: use synthetic fixtures and summaries instead of private raw input.
-- Concise closeout: report the result, changes, checks, and remaining decisions; create a separate receipt file only when required by the task or policy.
-- Authority separation: the manifest distinguishes current authority, durable
-  policy, and historical evidence before work is planned.
+No downstream application code, PLC/device code, live target configuration,
+secrets, or private raw input is included. Changes follow
+[change control](docs/CHANGE_CONTROL.md) and [verification](docs/VERIFICATION.md).
 
 ## Read-Only Validation
 
-For an approved Hosted integration task, the operating loop is Local Quick, an approved non-force push of the
-reviewed exact SHA, Hosted Integration Verify for that SHA, and a comparable
-closeout. Verification scope, executor, source binding, and evidence export are
-independent attributes; `V3` is hosted exact-SHA evidence, not the next product
-version. A hosted run that executes the complete integration command set may
-satisfy the V2 integration scope without duplicating the Full run locally.
-Push and workflow dispatch remain separate approval-gated side effects.
-Use the `Core` lane for the official
-`LOCAL_INTEGRATION (V2)` pytest scope. The no-argument `Full` lane remains the
-compatible default over the same tests. Tier meaning is defined only in
-`docs/VERIFICATION.md`:
+Use the `Core` lane for the official `LOCAL_INTEGRATION (V2)` pytest scope. The
+no-argument `Full` lane remains the compatible default over the same tests. Tier
+meaning is defined only in `docs/VERIFICATION.md`:
 
 - `python --version`
 - `python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock`
@@ -146,42 +97,26 @@ compatible default over the same tests. Tier meaning is defined only in
 - `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Core -PytestBaseTempRoot D:\Codex\_tmp`
 - extended regression: `powershell -ExecutionPolicy Bypass -File scripts/run_local_verify.ps1 -Lane Full -PytestBaseTempRoot D:\Codex\_tmp`
 
-The wrapper runs the selected Routine, Core, or Full pytest lane, standalone
-eval without report flags, the eight core
-quality gates, and the three profile dry-runs. Impact planning may additionally
-require render or focused checks. On this Windows workspace,
-pass the existing parent as shown. Keep the printed `Pytest basetemp:` path for
+The wrapper runs the selected pytest lane, standalone eval without report flags,
+the eight core quality gates, and the three profile dry-runs. Impact planning may
+additionally require render or focused checks. On this Windows workspace, pass
+the existing parent as shown. Keep the printed `Pytest basetemp:` path for
 [run closeout](docs/VERIFICATION.md#windows-local-test-closeout); the wrapper
 removes only verified run trees after all checks pass. Verification may write
 runner-side temporary files, but it does not mutate tracked files, Git refs, or
 remotes.
 
 Python runtime and dependency reproducibility are documented in
-`docs/PYTHON_RUNTIME_POLICY.md`. The local verification runtime is pinned in
-`.python-version`, direct development dependencies are declared in
-`requirements-dev.txt`, and exact local verification pins are recorded in
-`requirements-dev.lock`. Exact verification installs are hash-checked and
-restricted to the approved binary wheels.
+`docs/PYTHON_RUNTIME_POLICY.md`; exact installs are hash-checked and restricted
+to the approved binary wheels in `requirements-dev.lock`.
 
 CI policy is documented in `docs/CI_POLICY.md`. The repository includes the
 manual read-only `.github/workflows/local-verify.yml` Hosted Integration Verify
 workflow. It uses `workflow_dispatch` with a required exact commit SHA and
 `contents: read`. Here, read-only describes repository permissions and the
 absence of tracked-file, ref, or remote mutation; normal runner filesystem
-writes still occur. It performs no artifact upload.
-
-## Local-First Usage
-
-The intended baseline workflow is local-first:
-- clone the repository
-- install development requirements
-- run local verification
-- preview example rendering (no flag or `--dry-run`)
-- review expected target paths
-- apply generated docs to a separate target project only after review with
-  explicit `--apply`
-
-See `docs/LOCAL_USAGE.md` for the full local usage flow.
+writes still occur. It performs no artifact upload. Push and workflow dispatch
+remain separate approval-gated side effects.
 
 CI remains approval-gated and is not a baseline runtime requirement. The
 installed Hosted Integration Verify workflow is the baseline hosted
@@ -191,25 +126,18 @@ approval-gated.
 
 ## AI Readiness Scanner
 
-`AI_Readiness_Scanner_v0` is a standalone local read-only scanner for checking
-whether a repository has enough purpose, AI operating rules, safety boundaries,
-verification, evidence discipline, and next-action clarity for AI-assisted
-work.
-
-Run from the repository root:
+`AI_Readiness_Scanner_v0` is a standalone local read-only scanner that reports
+which purpose, AI rule, safety, verification and evidence documents it
+recognizes in a repository. Run it from the repository root:
 
 - `python scripts/ai_readiness_scanner.py .`
 - `python scripts/ai_readiness_scanner.py --json .`
 
 If bare `python.exe` is blocked in a Codex desktop Windows shell, use the
-documented local verification runtime selected by `scripts/run_local_verify.ps1`
-and recorded in `docs/PYTHON_RUNTIME_POLICY.md`.
-
-The scanner prints Markdown by default and JSON with `--json`. It is not wired
-into `scripts/quality_gate.py`, does not write generated reports, does not run
-target repository scripts, and does not authorize implementation work. Domain
-risk flags are conservative path-level indicators for review; they are not
-automatic failures.
+runtime selected by `scripts/run_local_verify.ps1`. The scanner is not wired
+into `scripts/quality_gate.py`, writes no report files, runs no target scripts,
+and does not authorize work. See
+[scanner scope](docs/AI_READINESS_SCANNER_v0.md).
 
 ## Security
 

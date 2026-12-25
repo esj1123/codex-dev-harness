@@ -38,8 +38,6 @@ This roadmap does not authorize implementation or side effects.
 | JSON evidence core | Ready | Core schema validation is in the default gate. |
 | Read-only verification environment diagnostic | Implemented; exact-SHA locally verified; locally adopted | Preserve safe `EnvironmentOnly / Json` observations without installation, persistence, suite execution, or target behavior. Hosted evidence remains separate. |
 | Dirty-worktree package checkpoint | Deferred; implementation not selected | Require at least one demonstrated prevented error from a real target before implementing a read-only `NOT_FINAL` readiness result; never substitute for postflight. |
-| Launchpad transfer and Junction attestation | Local authority rebaseline adopted | Launchpad local `main@1f9677a13044770bfb3be89ab910127674851d49`; structural V2 remains `NOT_AUTHENTICATED`. Office, transfer, Junction mutation, remote, and release are not authorized. |
-| Downstream mechanization pilots | Stock and RSID local pilots complete | Stock evidence closeout is `bd434a200f4054f9b41eeea085183ff0df25c70b`; RSID evidence-scope pilot is `c0ffc1d5ddd40bb050d10c0f6e42f93b7d16858c`. Preserve repo-specific authority and unresolved RSID GAP-013. |
 | Agent Quality, Hermes/MCP, Local RAG | Removed | Unused; the last versions are in Git history at `8e4aa51`. Reintroduce only through the proposal contract below, with protection tests first. |
 | Release evidence tooling and manual export, downstream contract validator | Removed | Unused; the last versions are in Git history at `4ec7bb9`. Same reintroduction rule. |
 | Optional design-stage and downstream-readiness packs | Removed | Unused; the last versions are in Git history at `6aef028`. Add one again only under `CHANGE_CONTROL.md` template placement. |
@@ -49,8 +47,7 @@ This roadmap does not authorize implementation or side effects.
 ## Current Selection
 
 No additional implementation capability is selected. Completed selections and
-their exact commits are historical: see Git history and
-[Historical Local Checkpoints](../ACCEPTANCE_TRACE.md#historical-local-checkpoints).
+their exact commits are historical: see Git history.
 
 Add another Harness package only for a P0 safety or authority defect, an actual
 target blocker, the same gap in two targets, or a demonstrated verifier false
@@ -59,7 +56,6 @@ demonstrates at least one prevented error. Each item has its own work package,
 commit, verification, and approval boundary, and none inherits authority from a
 structural package PASS. Any successor remote or Hosted action, and any new
 target work, requires fresh target-owned authority.
-Loxfs remains evidence-only by default.
 
 For downstream work:
 
@@ -91,8 +87,7 @@ The following remain separate owner decisions:
 - a generic verification command runner, inferred package fields, automatic
   worktree prune, local-ref mutation, Junction repair, manifest rewrite,
   dependency installation, or repository-wide EOL normalization;
-- downstream repository access or mutation outside the selected Stock-then-RSID
-  target-owned checkpoints;
+- access to or changes in any other repository;
 - private, customer, production, or live-system data;
 - application capability expansion not justified by measured usage.
 

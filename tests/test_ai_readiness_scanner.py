@@ -64,7 +64,6 @@ def test_high_risk_domain_path_names_are_flagged(tmp_path: Path) -> None:
     write(tmp_path / "docs" / "plc_live_target_notes.md", "synthetic note\n")
     write(tmp_path / "outlook_mail" / "README.md", "synthetic note\n")
     write(tmp_path / "broker_finance" / "README.md", "synthetic note\n")
-    write(tmp_path / "RSID" / "README.md", "synthetic note\n")
 
     result = scanner.scan_target(tmp_path)
     flag_names = {flag.name for flag in result.risk_flags}
@@ -72,7 +71,6 @@ def test_high_risk_domain_path_names_are_flagged(tmp_path: Path) -> None:
     assert "PLC_DEVICE_LIVE_TARGET" in flag_names
     assert "OUTLOOK_MAIL" in flag_names
     assert "BROKER_FINANCE" in flag_names
-    assert "RSID" in flag_names
 
 
 def test_forbidden_folders_are_skipped(tmp_path: Path) -> None:

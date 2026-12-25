@@ -42,7 +42,7 @@ At P0, render script, quality gate implementation, smoke test implementation, ex
 
 - All root contract files exist.
 - README and AGENTS read order match exactly.
-- Historical P0 scope is described as completed baseline, not current absence.
+- README presents the work pipeline first and no other project's state.
 - Safety policy covers side effects and private data.
 - Verification document defines current executable checks.
 - Templates contain common guidance and project-owned Markdown placeholders, not generated application code.

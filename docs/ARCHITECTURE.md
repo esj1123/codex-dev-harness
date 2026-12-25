@@ -124,6 +124,3 @@ Downstream repositories have their own authority. Harness-facing contracts use
 safe aliases and bounded summaries, not private raw data or persisted absolute
 paths. In-place overwrite is not allowed without explicit target-specific
 approval and collision review.
-
-The completed greenfield pilot demonstrates the control model; it does not make
-application code part of this repository.

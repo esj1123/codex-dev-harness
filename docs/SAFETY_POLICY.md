@@ -53,8 +53,7 @@ runtime repair, branch deletion, worktree removal, target mutation, or adoption.
   tag, release, checksum, SBOM, provenance, signing, publication, deployment,
   durable remote distribution, target execution, and additional local-main
   mutation require exact repo-owned checkpoints and separate fresh authority.
-  The completed normal push and exact-SHA Hosted V3 result at
-  `bac6a13ef77e20554f67b38398fa65499828fba0` do not authorize a successor
+  A completed push or Hosted result does not authorize a successor
   remote or Hosted action; future Remote and Hosted actions remain
   `HOLD / DEFERRED` by default.
 - Agent Quality, Hermes/MCP, Local RAG, the release-evidence tooling and the
@@ -72,11 +71,10 @@ runtime repair, branch deletion, worktree removal, target mutation, or adoption.
   manual export does not authorize another export or publication.
 - New downstream access, render, write, commit, push, or workflow dispatch
   requires target-specific authority under
-  [Downstream Repository Access](#downstream-repository-access). Physical cleanup and the Stock-then-RSID
-  sequence remain separate operational/target-owned checkpoints. RSID GAP-013
-  owner/provenance remains unresolved; empty-root and merged-branch hygiene
-  remains separate. Launchpad evidence does not authorize Office, transfer, or
-  release work. No additional application capability has a selected contract.
+  [Downstream Repository Access](#downstream-repository-access). Physical
+  cleanup, empty-root and merged-branch hygiene remain separate decisions.
+  Evidence about one target authorizes no work there or elsewhere. No
+  additional application capability has a selected contract.
 - Hosted verification is an operational evidence checkpoint, not a new
   capability. The dirty-worktree checkpoint and P1 automation remain deferred.
 - Raw prompts, transcripts, model output, and holdout fixtures are not tracked.

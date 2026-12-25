@@ -72,7 +72,6 @@ DOMAIN_RISK_KEYWORDS = {
     "OUTLOOK_MAIL": ("outlook", "mail", "email", "msg", "pst"),
     "BROKER_FINANCE": ("broker", "finance", "stock", "trade", "trading", "account"),
     "VAULT_OBSIDIAN": ("vault", "obsidian"),
-    "RSID": ("rsid",),
     "CREDENTIALS_SECRETS": ("credential", "credentials", "secret", "secrets", "token", "password", ".env"),
     "GENERATED_ARTIFACTS": ("artifact", "artifacts", "generated", "dist", "build"),
     "EXTERNAL_SERVICES": ("api", "webhook", "external", "service", "cloud"),

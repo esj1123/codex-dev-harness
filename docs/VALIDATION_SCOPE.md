@@ -57,7 +57,7 @@ These requirements belong in base templates when they are broadly useful across 
 ## Downstream Candidates
 
 Downstream candidates include:
-- scenario simulator design
+- simulator design
 - local automation tool
 - documentation-only planning repo
 - data pipeline planning repo
