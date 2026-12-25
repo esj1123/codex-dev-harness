@@ -72,48 +72,18 @@ Historical observations do not update current refs or grant successor action.
 
 ## Task Handoff
 
-The current three-role expansion is recorded in
-`local/checkpoints/engineering-workflows-20261005/closeout.json`. Read the exact
-candidate, preservation checks, independent review, synthetic cases, required
-verification and each personal installation/loading result before claiming
-completion. Conditional references cover broad document families, design
-derivation, review perspectives and electrical/I/O and CAD examples; real project
-technical criteria remain target-owned. Review-only stays read-only, and the
-review role remains usable without optional sibling references.
+No task is in progress here; `STATUS.md` names the current work. Completed
+engineering-skill, workflow-guidance and closeout-reader work is recorded in
+[Historical Local Checkpoints](../ACCEPTANCE_TRACE.md#historical-local-checkpoints).
+Installed skill copies are distributions: they do not prove automatic selection
+or adoption by existing sessions.
 
-The preceding two-skill implementation and loading observations remain historical
-at `local/checkpoints/workflow-skills-20261005/closeout.json`; they do not verify
-this expanded candidate. Installed files are distributions, not proof of native
-document behavior, automatic selection for all requests or adoption by existing
-sessions. No global AGENTS/CLAUDE settings, downstream documents/pins, executable
-interfaces or release artifacts are changed by this expansion.
-
-The prior workflow-guidance and base-template closeout remains historical at
-`local/checkpoints/task-workflows-20261005/closeout.json`; its source changes and
-earlier acceptance-scope edits are preserved. Education/knowledge and legacy
-analysis are designed catalog entries only. Inherited model-recording and
-reporting rules remain applicable. Target utility remains NOT_MEASURED.
-
-### Historical Reader Integration And Target Probe
-
-The completed historical local closeout integration's reviewed candidate, cumulative
-main-base scope, source integration and repair commits, digest-only commit,
-exact final SHA, independent
-review, new V2/Full results and package postflights are linked in
-`local/checkpoints/evidence-closeout-main-20261001/closeout.json`.
-Read the receipt's result before claiming local verification.
-
-Launchpad adoption is target-owned. Preserve its existing pinned checkout,
-whose exact identity is in that receipt, until the target owner authorizes
-an exact successor pin/caller change and revalidates the target's current
-acceptance inputs. The saved state probe retained 11 completed, zero pending
-and one UNKNOWN gate, with `TARGET_OWNER_RESOLVE_UNKNOWN_GATES` as its next
-action at that checkpoint. `v5_option_restoration` was UNKNOWN in that saved
-probe; it is not a current target verdict. Reconcile the target owner's latest
-scoped decisions before repeating a question or execution. This record grants
-no new target execution or blanket reversal of earlier document acceptance. Office, protected
+Launchpad adoption is target-owned. Preserve the existing checkout under
+`local/worktrees/launchpad-verification-artifacts`: Launchpad pins its exact
+commit, and that commit is not on `main` or the remote. Leave it in place until
+the target owner authorizes an exact successor pin and caller change and the
+target's current acceptance inputs are revalidated against it. Office, protected
 inputs, remote, Hosted and release remain outside this local handoff.
-Usage evaluation was not selected; token savings is NOT_MEASURED.
 
 Use the manifest's `handoff` conditional group for this file. Before continuing,
 re-read `STATUS.md`, run the verification plan for the intended diff, and

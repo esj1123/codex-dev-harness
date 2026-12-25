@@ -16,7 +16,7 @@ This policy applies to durable repository changes, including:
 
 - root contract documents
 - policy and evidence documents under `docs/`
-- templates and optional packs
+- templates
 - reusable prompt contract templates
 - profile folders
 - examples
@@ -24,6 +24,20 @@ This policy applies to durable repository changes, including:
 - release records and release-support material
 
 Downstream project content remains downstream-only unless a separate approved task promotes generic, domain-neutral feedback into this repository.
+
+### Template Placement
+
+- Project-specific material, one project's domain interpretation, and anything
+  that needs live values, private source or implementation code stays in that
+  project.
+- Extend the base template only when nearly every target needs the control and
+  it renders without runtime code or domain-sensitive values.
+- A profile is the last resort. It needs repeated use across projects, distinct
+  safety and verification defaults, a maintained minimal example, and explicit
+  owner approval.
+- Feedback is promoted only after repeated downstream use, in domain-neutral
+  wording, without copied source or sensitive values, and with owner approval.
+  Recording feedback does not approve implementing it.
 
 ## Applicability To Task Workflows
 
@@ -50,7 +64,7 @@ preflight/postflight behavior, or their authority boundaries.
 |---|---|---|
 | documentation-only | policy docs, review records, checklists | safe when requested and scoped |
 | prompt contract template | reusable prompt Markdown under `prompts/task_contract/` | safe when requested, scoped, and non-executing |
-| template surface | base templates, optional templates | approval-gated when adding durable surface |
+| template surface | base templates | approval-gated when adding durable surface |
 | validation surface | tests, gates, verification wrappers | separate implementation task |
 | evidence schema | `audits/*.schema.json` | safe when explicitly approved, scoped, and non-logging |
 | profile or example | new profile, new regression example | owner approval required |
@@ -252,7 +266,6 @@ Separate explicit owner approval is required before:
 
 - adding or changing profiles
 - adding examples
-- integrating optional packs into render, gates, or examples
 - converting prompt contract templates into automation
 - installing `.github/workflows`
 - publishing GitHub Releases
@@ -263,6 +276,12 @@ Separate explicit owner approval is required before:
 - adding runtime/application code
 - adding C# source, project, solution, XAML, or build assets
 - adding PLC/device code or live target write behavior
+
+A model or prompt change never broadens side-effect permissions. Adopting one
+for a governed workflow needs an explicit approval or documented decision, a
+comparison, and closeout evidence. When an applicable eval exists, its result is
+required; only when none exists, record `NOT RUN` with the reason and residual
+risk. Defer a high-risk change when evidence is missing. Record model identifiers only when the owner asks.
 
 ## Verification
 

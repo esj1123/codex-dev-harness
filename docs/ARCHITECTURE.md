@@ -85,8 +85,6 @@ file planning, generated Read Order closure, dry-run, provenance preview, and
 diff preview. Repository-internal writes are restricted to controlled example
 targets; real adoption uses a separately approved target.
 
-Optional packs remain outside the base render path until explicitly integrated.
-
 ## Verification Plane
 
 `docs/VERIFICATION.md` is the sole normative authority for verification tier

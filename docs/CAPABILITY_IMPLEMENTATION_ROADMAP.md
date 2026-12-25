@@ -28,7 +28,7 @@ This roadmap does not authorize implementation or side effects.
 
 | Capability | State | Next decision trigger |
 |---|---|---|
-| Engineering authoring, diagram and review skills | Three optional role sources with conditional references; see current STATUS closeout for verification, installation and loading | Select document family, perspective, stage and format as needed; real target utility remains unmeasured. |
+| Engineering authoring, diagram and review skills | Three optional role sources with conditional references | Select document family, perspective, stage and format as needed; real target utility remains unmeasured. |
 | Education/knowledge and legacy analysis skills | Design only in `docs/PROMPT_PATTERNS.md` | Implement only for an owner-selected bounded target need. |
 | Authority manifest and docs gate | Implemented | Change only when authority classes or required documents change. |
 | Work-package preflight/postflight | Hardened; external control-plane package root validated | Use same-root by default or an explicitly declared physical-safe local package root; extend only for another reproduced coordination escape. |
@@ -42,6 +42,7 @@ This roadmap does not authorize implementation or side effects.
 | Downstream mechanization pilots | Stock and RSID local pilots complete | Stock evidence closeout is `bd434a200f4054f9b41eeea085183ff0df25c70b`; RSID evidence-scope pilot is `c0ffc1d5ddd40bb050d10c0f6e42f93b7d16858c`. Preserve repo-specific authority and unresolved RSID GAP-013. |
 | Agent Quality, Hermes/MCP, Local RAG | Removed | Unused; the last versions are in Git history at `8e4aa51`. Reintroduce only through the proposal contract below, with protection tests first. |
 | Release evidence tooling and manual export, downstream contract validator | Removed | Unused; the last versions are in Git history at `4ec7bb9`. Same reintroduction rule. |
+| Optional design-stage and downstream-readiness packs | Removed | Unused; the last versions are in Git history at `6aef028`. Add one again only under `CHANGE_CONTROL.md` template placement. |
 | Release publication automation | Held | Publication requires an explicit target and owner approval. |
 | Durable audit automation | Held | Requires a demonstrated need and retention/redaction contract. |
 

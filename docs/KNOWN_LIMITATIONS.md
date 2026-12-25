@@ -25,10 +25,6 @@ Record known limitations for the current codex-dev-harness baseline after the fo
   performs no artifact upload.
 - No release evidence tooling exists: manifest, checksum, SBOM and provenance
   generation, signing, archives and publication are not implemented.
-- Optional design-stage pack is manual-use-only.
-- Optional design-stage pack has no render integration.
-- Optional design-stage pack has no gate integration.
-- Optional design-stage pack has no example integration.
 
 ## Safety Limitations
 
@@ -45,9 +41,6 @@ Record known limitations for the current codex-dev-harness baseline after the fo
   `python scripts/run_eval.py` only after separate owner approval names the
   exact triggers, permissions, required-check policy, commands, and exclusions.
 - Add stricter config schema validation if template config grows beyond scalar values.
-- Add optional design-stage render integration only if manual-use friction appears.
-- Add optional design-stage validation or gate support only after explicit approval.
-- Add an optional design-stage example only after an integration decision.
 
 ## Non-Goals
 
@@ -59,4 +52,3 @@ Record known limitations for the current codex-dev-harness baseline after the fo
 - Do not generate release bundles, release archives, or release evidence as part
   of this limitation refresh.
 - Do not add a new profile or downstream application implementation as part of this limitation refresh.
-- Do not implement optional design-stage render, gate, or example integration as part of this limitation refresh.

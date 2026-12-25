@@ -15,7 +15,7 @@ Those records are completed observations, not self-updating local or remote refs
 
 ## NOW
 
-Current work: none selected (reviewed 2026-12-24).
+Current work: none selected (reviewed 2026-12-25).
 
 Unused capabilities and superseded records were removed from the tree on the
 owner's request. Their last versions are in Git history:
@@ -24,13 +24,15 @@ owner's request. Their last versions are in Git history:
   v0.1.0-era phase records, and the quarantined CI templates;
 - at `4ec7bb9`: the release evidence bundle with its generators and manual
   export workflow, the downstream task-contract validator, the early eval design
-  records, and the audit-log form.
+  records, and the audit-log form;
+- at `6aef028`: the optional design-stage and downstream-readiness packs, the
+  v0.1.0 adoption guides, the model-change policy, and the unlinked checklists.
 
 The boundary for bringing one back is
 in [SAFETY_POLICY](docs/SAFETY_POLICY.md#harness-maintenance-boundaries).
 
-Local `main` is ahead of its recorded upstream `79eca71`. No fetch or push was
-performed, so this does not establish the live remote state.
+`main` was pushed to `origin` at `6aef028` on 2026-12-25. Hosted verification
+was not run for that commit, and later commits are local until pushed.
 
 Completed engineering pilot results stay in
 `local/checkpoints/engineering-workflows-20261005/closeout.json` and
@@ -40,7 +42,7 @@ comparative utility remains NOT_MEASURED.
 
 ## NEXT
 
-No follow-up work is selected. Push remains a separate user decision.
+No follow-up work is selected. Each push remains a separate user decision.
 
 ## Operational Capability Status
 
