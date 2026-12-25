@@ -92,8 +92,7 @@ usage or make existing state/evidence checks depend on runtime logs.
 Only when an improvement evaluation is requested, select its measures, owner,
 comparison basis, covered phases, and existing evidence record before work.
 The detailed selection and accounting rules live in
-`prompts/task_contract/task_contract.md` and
-`prompts/task_contract/verification_closeout.md`. Keep task outcome, work/rework,
+`docs/WORK_PACKAGE_GUIDE.md`. Keep task outcome, work/rework,
 resource use, and benefit relative to Harness overhead distinct. Preserve failed
 attempts and missing coverage; report `NOT_MEASURED` without comparable evidence.
 Structural PASS alone does not establish utility. Never trade quality or safety

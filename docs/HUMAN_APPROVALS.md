@@ -23,10 +23,23 @@ Broad statements such as "continue", "make it better", or "handle it" do not app
 
 ## Approval Required
 
-Separate explicit approval is required before:
+Separate explicit approval is required before these actions in any project:
 
 - deleting, moving, or overwriting files outside the requested scope
 - using `--force` or equivalent overwrite behavior
+- committing, pushing, merging, or rewriting Git history; a local commit needs no
+  second approval when the approved task already names it
+- deploying, or publishing a release or package
+- sending email, messages, or notifications
+- uploading or sending files to an outside service or person
+- adding dependencies or changing system settings beyond the approved task
+- changing external services or APIs
+- mutating databases
+- adding live target write behavior
+- adding PLC/device write, start, stop, reset, or mode-change behavior
+
+Maintaining this Harness repository also requires it before:
+
 - creating or modifying profiles
 - adding examples
 - installing GitHub Actions workflows
@@ -37,12 +50,6 @@ Separate explicit approval is required before:
 - expanding an approved corpus for retrieval or RAG use
 - creating retrieval indexes, embeddings, vector stores, or RAG tooling
 - adopting a model or prompt change for a governed workflow
-- adding dependencies beyond the approved task
-- changing external services or APIs
-- sending email, messages, or notifications
-- mutating databases
-- adding live target write behavior
-- adding PLC/device write, start, stop, reset, or mode-change behavior
 
 ## Approval Not Sufficient
 

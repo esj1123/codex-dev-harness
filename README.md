@@ -19,6 +19,9 @@ AI에게 일을 맡길 때 참고하는 **작업 파이프라인 레퍼런스**�
 간단한 질문이나 작은 수정은 필요한 단계만 거칩니다. 모든 단계와 양식을 채울
 필요는 없습니다.
 
+다음 단계로 넘어가는 조건, 실패했을 때 돌아갈 단계, 처음부터 끝까지 이어지는
+예시는 [Work pipeline](docs/PIPELINE.md)에 있습니다.
+
 ## 작업 종류별 안내
 
 | 원하는 결과 | 참고할 곳 |
@@ -73,7 +76,7 @@ Other unlisted documents are non-authoritative reference material.
 | Role | Existing location and use |
 |---|---|
 | Product and maintenance authority | Root contracts and `docs/AUTHORITY_MANIFEST.json`; `STATUS.md` owns current sequencing |
-| Work guidance | `docs/PROMPT_PATTERNS.md`, `docs/workflows/` and `prompts/task_contract/`; short patterns first, detailed sections when applicable |
+| Work guidance | `docs/PIPELINE.md`, `docs/PROMPT_PATTERNS.md`, `docs/workflows/` and `prompts/task_contract/`; `docs/WORK_PACKAGE_GUIDE.md` only for parallel packages, recorded executions or requested measurement |
 | Project initialization | `templates/`, `profiles/`, `examples/`, and `template.config.example.yml`; profiles describe technology environments |
 | Execution and verification tools | `scripts/`, `scripts/gates/`, `tests/`, `evals/`, and `.github/workflows/` |
 | Policies and current capability guidance | `docs/`; follow the existing manifest classifications and capability states |

@@ -168,6 +168,7 @@
       "match_kind": "exact",
       "minimum_tier": "V2",
       "patterns": [
+        "docs/WORK_PACKAGE_GUIDE.md",
         "prompts/task_contract/task_contract.md",
         "prompts/task_contract/critic_review.md",
         "prompts/task_contract/verification_closeout.md"

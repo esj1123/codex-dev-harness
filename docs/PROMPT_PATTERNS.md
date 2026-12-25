@@ -3,6 +3,8 @@
 ## Purpose
 
 Provide reusable prompt patterns for Codex work requests as clear task contracts.
+For the order of work, when to move on, and a worked example, see
+[Work pipeline](PIPELINE.md).
 
 These patterns are documentation-only. They do not execute tasks, grant side-effect approval, create runtime code, or bypass project safety policies.
 
@@ -116,8 +118,8 @@ request, native application behavior, or adoption by existing project sessions.
 This setup distributes the three engineering skills together with sibling relative
 references. Review remains usable without optional sibling references: use the
 core review method and project sources, and state only the actual evidence gap.
-Check installation hashes, actual loading and synthetic behavior separately in
-the current STATUS closeout; none establishes real document acceptance.
+Check installation hashes, actual loading and synthetic behavior separately;
+none establishes real document acceptance.
 
 Keep the catalog here and detailed role rules in the three SKILL.md files.
 References are conditional guidance with synthetic examples and no project
@@ -127,16 +129,15 @@ the skill rules without expanding the common Read Order or protocol namespaces.
 ## Reusable Prompt Template Files
 
 Use these files as copy-ready prompt contracts when a task needs more structure
-than the short patterns below. Copy only applicable sections, retaining every
-field required by the selected contract; do not print empty or NOT APPLICABLE
-rows for unselected workflows. A separate receipt file is required only when
-the task or applicable policy requires one:
+than the short patterns below. Copy only applicable sections. A separate receipt
+file is required only when the task or applicable policy requires one:
 
 | template | use when |
 |---|---|
-| `prompts/task_contract/task_contract.md` | a task needs a detailed scope; package and execution sections apply only under their stated conditions |
+| `prompts/task_contract/task_contract.md` | a task needs a detailed scope |
 | `prompts/task_contract/critic_review.md` | requesting review-only correctness, safety, scope, and evidence review |
 | `prompts/task_contract/verification_closeout.md` | recording changed files, commands, evidence, safety checks, risks, and next step |
+| `docs/WORK_PACKAGE_GUIDE.md` | parallel work packages, recorded executions, the evidence reader, or requested usage evaluation; retain every field required by the selected contract |
 
 These prompt templates do not grant approval by themselves.
 

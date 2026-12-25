@@ -9,7 +9,8 @@ not grant authority to perform side effects.
 
 ## Workflows And Infrastructure
 
-The user-facing entrypoint is `README.md`; `docs/PROMPT_PATTERNS.md` describes
+The user-facing entrypoint is `README.md`; `docs/PIPELINE.md` defines the work
+steps and when to move between them, and `docs/PROMPT_PATTERNS.md` describes
 inspection, document, and coding workflows. Common guidance fixes the requested
 result, scope, existing decisions, protected inputs, and necessary checks.
 Packages, execution receipts, Hosted verification, and usage evaluation apply

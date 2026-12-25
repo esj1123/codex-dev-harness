@@ -376,9 +376,7 @@ def test_operational_docs_match_current_state() -> None:
     assert "have been promoted to local `main`" not in normalized_status
     assert "Complete the core-only integration checks" not in normalized_status
 
-    closeout = Path("prompts/task_contract/verification_closeout.md").read_text(
-        encoding="utf-8"
-    )
+    closeout = Path("docs/WORK_PACKAGE_GUIDE.md").read_text(encoding="utf-8")
     normalized_closeout = " ".join(closeout.split())
     assert "Next-step authority: [ADVISORY / ADOPTED] (default: `ADVISORY`)" in closeout
     for required_adoption_field in [
@@ -573,12 +571,7 @@ def test_protocol_namespace_ownership_is_unambiguous_in_current_policy() -> None
 
     verification = Path("docs/VERIFICATION.md").read_text(encoding="utf-8")
     change_control = Path("docs/CHANGE_CONTROL.md").read_text(encoding="utf-8")
-    task_contract = Path("prompts/task_contract/task_contract.md").read_text(
-        encoding="utf-8"
-    )
-    closeout = Path(
-        "prompts/task_contract/verification_closeout.md"
-    ).read_text(encoding="utf-8")
+    package_guide = Path("docs/WORK_PACKAGE_GUIDE.md").read_text(encoding="utf-8")
     for semantic_name in [
         "CONTRACT_SCOPE",
         "FOCUSED_FEATURE",
@@ -587,14 +580,14 @@ def test_protocol_namespace_ownership_is_unambiguous_in_current_policy() -> None
     ]:
         assert f"`{semantic_name}`" in verification
 
-    for text in [change_control, verification, task_contract]:
+    for text in [change_control, verification, package_guide]:
         assert "`--package-root`" in text
         assert "--repo-root" in text
-    assert "same-root / external-local-control-plane" in closeout
-    assert "identical package bytes and package-root class" in closeout
+    assert "same-root / external-local-control-plane" in package_guide
+    assert "identical package bytes and package-root class" in package_guide
     assert "stderr" in change_control
-    assert "stderr wording is diagnostic only" in task_contract
-    assert "absolute repository, package-root, host, account" in closeout
+    assert "stderr wording is diagnostic only" in package_guide
+    assert "absolute repository, package-root, host, account" in package_guide
 
     status = Path("STATUS.md").read_text(encoding="utf-8")
     roadmap = Path("docs/CAPABILITY_IMPLEMENTATION_ROADMAP.md").read_text(

@@ -15,7 +15,7 @@ from scripts import work_package_conflict_check as checker
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_PATH = REPO_ROOT / "docs" / "PARALLEL_WORK_PACKAGE_SYNTHETIC_FIXTURE.json"
 CHANGE_CONTROL_PATH = REPO_ROOT / "docs" / "CHANGE_CONTROL.md"
-TASK_PROMPT_PATH = REPO_ROOT / "prompts" / "task_contract" / "task_contract.md"
+PACKAGE_GUIDE_PATH = REPO_ROOT / "docs" / "WORK_PACKAGE_GUIDE.md"
 CLOSEOUT_PROMPT_PATH = REPO_ROOT / "prompts" / "task_contract" / "verification_closeout.md"
 V2_REQUIRED_COMMAND_IDS = ("core_pytest", "standalone_eval", "quality_gate")
 
@@ -59,7 +59,7 @@ def test_tracked_synthetic_fixture_is_canonical_and_valid() -> None:
 
 def test_parallel_contract_and_verification_tiers_are_documented() -> None:
     change_control = CHANGE_CONTROL_PATH.read_text(encoding="utf-8")
-    task_prompt = TASK_PROMPT_PATH.read_text(encoding="utf-8")
+    package_guide = PACKAGE_GUIDE_PATH.read_text(encoding="utf-8")
     closeout_prompt = CLOSEOUT_PROMPT_PATH.read_text(encoding="utf-8")
 
     for field in [
@@ -76,10 +76,10 @@ def test_parallel_contract_and_verification_tiers_are_documented() -> None:
         assert f"`{field}`" in change_control
     for path in checker.INTEGRATION_ONLY_EXACT:
         assert f"`{path}`" in change_control
-    assert "local/work-packages/" in task_prompt
-    assert "scripts/work_package_conflict_check.py" in task_prompt
-    assert "scripts/work_package_postflight.py" in task_prompt
-    assert "plan_digest" in closeout_prompt
+    assert "local/work-packages/" in package_guide
+    assert "scripts/work_package_conflict_check.py" in package_guide
+    assert "scripts/work_package_postflight.py" in package_guide
+    assert "plan_digest" in package_guide
     assert "actual changed files remained within the declared write set" in closeout_prompt
     assert {"contract_basis_sha", "contract_frozen_paths"} <= checker.EXPECTED_KEYS
     assert {"agent_profile_id", "agent_profile_hash"} <= checker.PROFILE_BOUND_KEYS

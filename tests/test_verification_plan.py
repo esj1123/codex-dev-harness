@@ -333,6 +333,19 @@ def test_work_package_prompt_contracts_require_v2_integration_owner(
     assert "full_pytest" not in result["required_command_ids"]
 
 
+def test_work_package_guide_requires_v2_integration_owner(
+    planner_repo: tuple[Path, str],
+) -> None:
+    repo, base_sha = planner_repo
+    commit_file(repo, "docs/WORK_PACKAGE_GUIDE.md", "# Synthetic contract\n")
+
+    result = inspect(repo, base_sha)
+
+    assert result["minimum_tier"] == "V2"
+    assert result["integration_owner_required"] is True
+    assert "work_package_prompt_contracts" in result["matched_rule_ids"]
+
+
 def test_three_prompt_contracts_share_v2_without_unknown_escalation(
     planner_repo: tuple[Path, str],
 ) -> None:
